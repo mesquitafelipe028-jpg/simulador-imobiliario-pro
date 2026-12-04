@@ -58,6 +58,8 @@ interface McmvPanelProps {
   system: System;
   clientName: string;
   result: McmvResult;
+  /** false quando a simulação está inválida (veredito e valores ficam pausados). */
+  simulationValid: boolean;
 }
 
 export function McmvPanel({
@@ -70,6 +72,7 @@ export function McmvPanel({
   system,
   clientName,
   result,
+  simulationValid,
 }: McmvPanelProps) {
   const [copied, setCopied] = useState(false);
   const verdictStyle = VERDICT_STYLE[result.verdict];
@@ -118,7 +121,7 @@ export function McmvPanel({
           variant="outline"
           size="sm"
           onClick={copySummary}
-          disabled={result.verdict === "sem-dados"}
+          disabled={!simulationValid || result.verdict === "sem-dados"}
         >
           {copied ? <Check className="mr-2 h-4 w-4" /> : <ClipboardCopy className="mr-2 h-4 w-4" />}
           {copied ? "Resumo copiado!" : "Copiar resumo"}
@@ -143,6 +146,16 @@ export function McmvPanel({
         O valor do imóvel usado aqui é o mesmo do campo “Valor do imóvel” acima — ele agora entra no
         cálculo: valor do imóvel − entrada − subsídio estimado = valor a financiar.
       </p>
+
+      {!simulationValid ? (
+        <p
+          role="alert"
+          className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-xs font-medium text-destructive"
+        >
+          A simulação está inválida no momento — corrija os dados acima para ver o veredito e os
+          valores do MCMV.
+        </p>
+      ) : null}
 
       <div
         className={`flex flex-wrap items-center gap-3 rounded-lg p-4 ${result.verdict === "cabe" ? "bg-emerald-600/10" : result.verdict === "sem-dados" ? "bg-muted" : "bg-amber-500/10"}`}

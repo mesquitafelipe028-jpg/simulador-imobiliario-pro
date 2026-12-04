@@ -19,6 +19,7 @@ import {
   num,
   rateFromFirstInstallment,
   simulate,
+  validateSimulation,
   type ExtraConfig,
   type System,
 } from "@/lib/amortization";
@@ -89,7 +90,31 @@ function Simulador() {
   );
 
   const effectiveAnnualRate = inputMode === "RATE" ? annualRate : (derived.annualRate ?? 0);
-  const canSimulate = inputMode === "RATE" || derived.annualRate != null;
+
+  // Simulação inválida (taxa zero/negativa, valor financiado zerado ou maior
+  // que o imóvel, prazo inválido, parcela real impossível): não renderiza
+  // gráfico nem tabela — a tela mostra os erros e o que corrigir.
+  const validation = useMemo(
+    () =>
+      validateSimulation({
+        principal: effectivePrincipal,
+        annualRate: effectiveAnnualRate,
+        months,
+        propertyValue,
+        rateError: inputMode === "INSTALLMENT" ? derived.error : null,
+        mcmv: mcmvEnabled,
+      }),
+    [
+      effectivePrincipal,
+      effectiveAnnualRate,
+      months,
+      propertyValue,
+      derived.error,
+      inputMode,
+      mcmvEnabled,
+    ],
+  );
+  const canSimulate = validation.valid;
 
   const result = useMemo(
     () =>
@@ -119,14 +144,15 @@ function Simulador() {
   const setOverride = (month: number, value: number | null) =>
     setOverrides((prev) => {
       const next = { ...prev };
-      if (value == null) delete next[month];
-      else next[month] = Math.max(0, value);
+      // Digitar 0 (ou valor negativo) limpa o aporte avulso do mês.
+      if (value == null || value <= 0) delete next[month];
+      else next[month] = value;
       return next;
     });
 
   return (
     <>
-      {mounted ? (
+      {mounted && canSimulate ? (
         <PrintReport
           clientName={clientName}
           principal={principal}
@@ -274,38 +300,29 @@ function Simulador() {
               </div>
             </div>
 
-            {inputMode === "INSTALLMENT" ? (
-              derived.error ? (
-                <p
-                  role="alert"
-                  className="mt-4 rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-xs font-medium text-destructive"
-                >
-                  {derived.error}
-                </p>
-              ) : (
-                <div className="mt-4 space-y-2">
-                  <div className="rounded-lg border border-border bg-muted p-3">
-                    <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                      Taxa mensal equivalente identificada
-                    </p>
-                    <p className="mt-1 font-display text-lg font-semibold tabular-nums text-foreground">
-                      {num((derived.monthlyRate ?? 0) * 100, 4)}% a.m.{" "}
-                      <span className="text-sm font-normal text-muted-foreground">
-                        ≈ {num(derived.annualRate ?? 0, 2)}% a.a.
-                      </span>
-                    </p>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      Calculada a partir da 1ª parcela de {brl(realInstallment)} ({system}) e usada
-                      em todo o restante da simulação.
-                    </p>
-                  </div>
-                  {derived.warning ? (
-                    <p className="rounded-lg border border-border bg-background p-3 text-xs font-semibold text-foreground">
-                      {derived.warning}
-                    </p>
-                  ) : null}
+            {inputMode === "INSTALLMENT" && !derived.error ? (
+              <div className="mt-4 space-y-2">
+                <div className="rounded-lg border border-border bg-muted p-3">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    Taxa mensal equivalente identificada
+                  </p>
+                  <p className="mt-1 font-display text-lg font-semibold tabular-nums text-foreground">
+                    {num((derived.monthlyRate ?? 0) * 100, 4)}% a.m.{" "}
+                    <span className="text-sm font-normal text-muted-foreground">
+                      ≈ {num(derived.annualRate ?? 0, 2)}% a.a.
+                    </span>
+                  </p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Calculada a partir da 1ª parcela de {brl(realInstallment)} ({system}) e usada em
+                    todo o restante da simulação.
+                  </p>
                 </div>
-              )
+                {derived.warning ? (
+                  <p className="rounded-lg border border-border bg-background p-3 text-xs font-semibold text-foreground">
+                    {derived.warning}
+                  </p>
+                ) : null}
+              </div>
             ) : null}
           </section>
 
@@ -339,20 +356,27 @@ function Simulador() {
               system={system}
               clientName={clientName}
               result={mcmv}
+              simulationValid={canSimulate}
             />
           ) : null}
 
-          {mcmvEnabled && effectivePrincipal <= 0 ? (
-            <p
+          {canSimulate ? (
+            <ImpactPanel result={result} />
+          ) : (
+            <div
               role="alert"
-              className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-xs font-medium text-destructive"
+              className="rounded-lg border border-destructive/40 bg-destructive/10 p-4"
             >
-              A entrada disponível + o subsídio estimado cobrem o valor do imóvel — não há valor a
-              financiar. Reduza a entrada ou aumente o valor do imóvel para simular.
-            </p>
-          ) : null}
-
-          {canSimulate ? <ImpactPanel result={result} /> : null}
+              <p className="text-sm font-semibold text-destructive">
+                Simulação inválida — corrija os dados para ver os resultados.
+              </p>
+              <ul className="mt-2 list-disc space-y-1 pl-5 text-xs leading-relaxed text-destructive">
+                {validation.errors.map((error) => (
+                  <li key={error}>{error}</li>
+                ))}
+              </ul>
+            </div>
+          )}
 
           <aside
             className="flex gap-3 rounded-lg border border-border bg-muted p-4"
@@ -424,35 +448,40 @@ function Simulador() {
             />
           </section>
 
-          <section className="card-elevated p-5 print-block">
-            <h2 className="font-display text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-              Evolução do saldo devedor
-            </h2>
-            <div className="mt-4">
-              <BalanceChart result={result} />
-            </div>
-          </section>
-
-          <section className="card-elevated no-print p-5">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h2 className="font-display text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-                  Tabela de parcelas
-                </h2>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Edite o aporte avulso de um mês específico para sobrescrever o valor recorrente.
-                </p>
+          {canSimulate ? (
+            <section className="card-elevated p-5 print-block">
+              <h2 className="font-display text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+                Evolução do saldo devedor
+              </h2>
+              <div className="mt-4">
+                <BalanceChart result={result} />
               </div>
-              {Object.keys(overrides).length > 0 ? (
-                <Button variant="outline" size="sm" onClick={() => setOverrides({})}>
-                  Limpar aportes avulsos
-                </Button>
-              ) : null}
-            </div>
-            <div className="mt-4">
-              <ScheduleTable result={result} overrides={overrides} onOverride={setOverride} />
-            </div>
-          </section>
+            </section>
+          ) : null}
+
+          {canSimulate ? (
+            <section className="card-elevated no-print p-5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="font-display text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+                    Tabela de parcelas
+                  </h2>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Informe um aporte avulso em um mês específico — ele se soma aos aportes
+                    recorrentes (manual e FGTS) daquele mês. Digite 0 para remover o aporte avulso.
+                  </p>
+                </div>
+                {Object.keys(overrides).length > 0 ? (
+                  <Button variant="outline" size="sm" onClick={() => setOverrides({})}>
+                    Limpar aportes avulsos
+                  </Button>
+                ) : null}
+              </div>
+              <div className="mt-4">
+                <ScheduleTable result={result} overrides={overrides} onOverride={setOverride} />
+              </div>
+            </section>
+          ) : null}
 
           <footer className="pt-2 text-center text-xs text-muted-foreground">
             Felipe Mesquita · @felipemesquita.imoveis — valores simulados, sujeitos à análise da

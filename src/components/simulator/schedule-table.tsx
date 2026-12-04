@@ -44,8 +44,8 @@ export function ScheduleTable({ result, overrides, onOverride }: ScheduleTablePr
                 </td>
                 <td className="px-3 py-1 text-right">
                   <CurrencyInput
-                    value={overridden ? (overrides[row.month] as number) : row.extra}
-                    onChange={(v) => onOverride(row.month, v === 0 && !overridden ? null : v)}
+                    value={overridden ? (overrides[row.month] as number) : 0}
+                    onChange={(v) => onOverride(row.month, v === 0 ? null : v)}
                     className={`h-8 w-32 text-right text-xs tabular-nums ${
                       overridden ? "border-primary font-semibold text-primary" : ""
                     }`}

@@ -15,7 +15,11 @@ export interface SimulationInput {
   system: System;
   manual: ExtraConfig;
   fgts: ExtraConfig;
-  /** month -> total extra payment that overrides recurring config for that month */
+  /**
+   * month -> one-off extra payment for that month. It is ADDED on top of
+   * the recurring manual/FGTS amounts due that month — it never replaces
+   * them. Entries <= 0 are ignored (typing 0 clears the one-off payment).
+   */
   overrides: Record<number, number>;
 }
 
@@ -58,6 +62,62 @@ export const defaultExtra = (everyMonths: number): ExtraConfig => ({
   startMonth: everyMonths,
   untilMonth: null,
 });
+
+export interface SimulationValidation {
+  valid: boolean;
+  errors: string[];
+}
+
+export interface SimulationValidationInput {
+  principal: number;
+  annualRate: number; // % a.a.
+  months: number;
+  /** Valor do imóvel (R$), quando informado. */
+  propertyValue?: number;
+  /** Erro já apurado ao derivar a taxa da 1ª parcela (modo "parcela real"). */
+  rateError?: string | null;
+  /** true quando o valor financiado é derivado pelo Modo MCMV. */
+  mcmv?: boolean;
+}
+
+const MAX_MONTHS = 420; // 35 anos, prazo máximo usual do financiamento
+
+/**
+ * Validação básica da simulação. Uma simulação inválida não deve renderizar
+ * gráfico nem tabela: a tela mostra estes erros e o que corrigir.
+ */
+export function validateSimulation(input: SimulationValidationInput): SimulationValidation {
+  const { principal, annualRate, months, propertyValue, rateError, mcmv } = input;
+  const errors: string[] = [];
+
+  if (!Number.isFinite(principal) || principal <= 0) {
+    errors.push(
+      mcmv
+        ? "A entrada disponível + o subsídio estimado cobrem o valor do imóvel — não há valor a financiar. Reduza a entrada ou aumente o valor do imóvel."
+        : "Informe um valor financiado maior que zero.",
+    );
+  } else if (propertyValue != null && propertyValue > 0 && principal > propertyValue) {
+    errors.push("O valor financiado não pode ser maior que o valor do imóvel — revise os valores.");
+  }
+  if (mcmv && (propertyValue == null || propertyValue <= 0)) {
+    errors.push("Informe um valor do imóvel maior que zero para o Modo MCMV.");
+  }
+  if (!Number.isFinite(months) || months < 1 || months > MAX_MONTHS) {
+    errors.push(`Informe um prazo entre 1 e ${MAX_MONTHS} meses (até 35 anos).`);
+  }
+  if (rateError) {
+    errors.push(rateError);
+  } else if (!Number.isFinite(annualRate) || annualRate <= 0) {
+    errors.push(
+      "Informe uma taxa de juros maior que zero — com taxa zero ou negativa a simulação não é válida.",
+    );
+  } else if (annualRate > 100) {
+    errors.push("A taxa de juros informada está alta demais — confira o valor (em % ao ano).");
+  }
+
+  const uniqueErrors = [...new Set(errors)];
+  return { valid: uniqueErrors.length === 0, errors: uniqueErrors };
+}
 
 export const monthlyRateFromAnnual = (annualRate: number) =>
   Math.pow(1 + annualRate / 100, 1 / 12) - 1;
@@ -180,12 +240,13 @@ function buildSchedule(
     let manualExtra = 0;
     let fgtsExtra = 0;
     if (withExtras) {
+      // Aportes recorrentes devidos no mês, somados ao aporte avulso.
+      // O aporte avulso NUNCA cancela o FGTS (ou o manual) daquele mês.
+      if (isDue(input.manual, month)) manualExtra = input.manual.amount;
+      if (isDue(input.fgts, month)) fgtsExtra = input.fgts.amount;
       const override = input.overrides[month];
-      if (override != null) {
-        manualExtra = Math.max(0, override);
-      } else {
-        if (isDue(input.manual, month)) manualExtra = input.manual.amount;
-        if (isDue(input.fgts, month)) fgtsExtra = input.fgts.amount;
+      if (override != null && Number.isFinite(override) && override > 0) {
+        manualExtra += override;
       }
       manualExtra = Math.min(manualExtra, balance);
       fgtsExtra = Math.min(fgtsExtra, balance - manualExtra);
@@ -209,9 +270,16 @@ function buildSchedule(
 }
 
 export function simulate(input: SimulationInput): SimulationResult {
+  // Aportes avulsos zerados ou negativos são descartados: digitar 0 limpa
+  // o aporte avulso do mês em vez de mantê-lo (e de cancelar os recorrentes).
+  const overrides: Record<number, number> = {};
+  for (const [month, value] of Object.entries(input.overrides)) {
+    if (Number.isFinite(value) && value > 0) overrides[Number(month)] = value;
+  }
+  const cleanInput: SimulationInput = { ...input, overrides };
   const monthlyRate = monthlyRateFromAnnual(input.annualRate);
-  const baseline = buildSchedule(input, false, monthlyRate);
-  const schedule = buildSchedule(input, true, monthlyRate);
+  const baseline = buildSchedule(cleanInput, false, monthlyRate);
+  const schedule = buildSchedule(cleanInput, true, monthlyRate);
 
   const sum = (rows: ScheduleRow[], key: keyof ScheduleRow) =>
     rows.reduce((acc, r) => acc + (r[key] as number), 0);
