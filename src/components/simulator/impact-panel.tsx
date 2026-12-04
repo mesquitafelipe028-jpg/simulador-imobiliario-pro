@@ -1,0 +1,118 @@
+import { brl, num, type SimulationResult } from "@/lib/amortization";
+
+function Stat({
+  label,
+  value,
+  hint,
+  tone = "default",
+}: {
+  label: string;
+  value: string;
+  hint?: string;
+  tone?: "default" | "success" | "primary";
+}) {
+  const toneClass =
+    tone === "success"
+      ? "text-success"
+      : tone === "primary"
+        ? "text-primary"
+        : "text-foreground";
+  return (
+    <div className="card-elevated p-4 print-block">
+      <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+        {label}
+      </p>
+      <p className={`mt-1 font-display text-xl font-semibold tabular-nums ${toneClass}`}>{value}</p>
+      {hint ? <p className="mt-0.5 text-xs text-muted-foreground">{hint}</p> : null}
+    </div>
+  );
+}
+
+export function ImpactPanel({ result }: { result: SimulationResult }) {
+  const hasExtras = result.totalExtra > 0;
+
+  return (
+    <div className="space-y-4">
+      <div>
+        <h2 className="font-display text-base font-semibold text-foreground">
+          Simulação Matemática
+        </h2>
+        <p className="mt-1 text-xs text-muted-foreground">
+          Estimativa calculada exclusivamente com base nos parâmetros informados.
+        </p>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <Stat
+          label="Taxa mensal equivalente"
+          value={`${num(result.monthlyRate * 100, 4)}%`}
+          hint="Equivalente composta da taxa anual"
+        />
+        <Stat
+          label="1ª parcela"
+          value={brl(result.firstInstallment)}
+          hint={`Última: ${brl(result.lastInstallment)}`}
+        />
+        <Stat
+          label="Total estimado de juros"
+          value={brl(result.baseTotalInterest)}
+          hint={`Estimativa matemática · ${result.baseline.length} parcelas`}
+        />
+        <Stat
+          label="Total estimado das parcelas"
+          value={brl(result.baseTotalPaid)}
+          hint="Não representa valor definitivo de contrato"
+          tone="primary"
+        />
+      </div>
+
+      <div className="rounded-lg border border-border bg-primary p-5 text-primary-foreground print-block">
+        <h3 className="font-display text-sm font-semibold uppercase tracking-wider opacity-80">
+          Impacto das amortizações
+        </h3>
+        {hasExtras ? (
+          <div className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            <div>
+              <p className="text-xs opacity-70">Total amortizado</p>
+              <p className="font-display text-2xl font-semibold tabular-nums">
+                {brl(result.totalExtra)}
+              </p>
+              <p className="mt-1 text-xs opacity-70">
+                Manual {brl(result.totalManual)} · FGTS {brl(result.totalFgts)}
+              </p>
+            </div>
+            <div>
+              <p className="text-xs opacity-70">Economia em juros</p>
+              <p className="font-display text-2xl font-semibold tabular-nums text-success-soft">
+                {brl(result.interestSaved)}
+              </p>
+              <p className="mt-1 text-xs opacity-70">
+                {num(result.interestSavedPct, 1)}% menos juros
+              </p>
+            </div>
+            <div>
+              <p className="text-xs opacity-70">Novo prazo de quitação</p>
+              <p className="font-display text-2xl font-semibold tabular-nums">
+                {result.newTerm} meses
+              </p>
+              <p className="mt-1 text-xs opacity-70">
+                {result.monthsSaved} parcelas a menos ({num(result.monthsSaved / 12, 1)} anos)
+              </p>
+            </div>
+            <div>
+              <p className="text-xs opacity-70">Economia no total a pagar</p>
+              <p className="font-display text-2xl font-semibold tabular-nums">
+                {num(result.totalPaidSavedPct, 1)}%
+              </p>
+              <p className="mt-1 text-xs opacity-70">Novo total: {brl(result.totalPaid)}</p>
+            </div>
+          </div>
+        ) : (
+          <p className="mt-3 text-sm opacity-80">
+            Ative os aportes manuais ou de FGTS para ver a economia de juros e o novo prazo de
+            quitação.
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
