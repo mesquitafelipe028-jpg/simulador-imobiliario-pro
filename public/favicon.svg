@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Felipe Mesquita">
+  <style>
+    :root { --primary: oklch(0.33 0.095 260); --primary-foreground: oklch(0.985 0.005 250); --gold: oklch(0.72 0.13 78); }
+    .base { fill: var(--primary); }
+    .roof { fill: none; stroke: var(--gold); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+    .initials { fill: var(--primary-foreground); }
+  </style>
+  <rect class="base" width="64" height="64" rx="12"/>
+  <path class="roof" d="M13 23 32 10 51 23"/>
+  <path class="initials" d="M13 29h17v5H18v6h10v5H18v10h-5z M34 55V29h6l6 12 6-12h6v26h-5V38l-7 13-7-13v17z"/>
+</svg>
