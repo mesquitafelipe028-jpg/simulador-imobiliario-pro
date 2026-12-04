@@ -10,6 +10,8 @@ import { NumberField } from "@/components/simulator/field";
 import { ExtrasCard } from "@/components/simulator/extras-card";
 import { ImpactPanel } from "@/components/simulator/impact-panel";
 import { McmvPanel } from "@/components/simulator/mcmv-panel";
+import { SavedSimulationsPanel } from "@/components/simulator/saved-simulations-panel";
+import type { SavedSimulation, SimulationSnapshot } from "@/lib/saved-simulations";
 import { BalanceChart } from "@/components/simulator/balance-chart";
 import { ScheduleTable } from "@/components/simulator/schedule-table";
 import { PrintReport } from "@/components/simulator/print-report";
@@ -74,6 +76,7 @@ function Simulador() {
   const [mcmvEnabled, setMcmvEnabled] = useState(false);
   const [grossIncome, setGrossIncome] = useState(5000);
   const [downPayment, setDownPayment] = useState(20000);
+  const [editingSimulationId, setEditingSimulationId] = useState<string | null>(null);
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
 
@@ -150,6 +153,82 @@ function Simulador() {
       return next;
     });
 
+  // Snapshot da simulação atual para salvar na nuvem (null quando inválida).
+  const snapshot: SimulationSnapshot | null = useMemo(
+    () =>
+      canSimulate
+        ? {
+            clientName,
+            leadId: null,
+            propertyValue,
+            grossIncome,
+            downPayment,
+            financedAmount: effectivePrincipal,
+            annualRate: effectiveAnnualRate,
+            months,
+            system,
+            indexer,
+            inputMode,
+            realInstallment,
+            firstInstallment: result.firstInstallment,
+            totalInterest: result.totalInterest,
+            totalPaid: result.totalPaid,
+            monthsSaved: result.monthsSaved,
+            mcmvEnabled,
+            mcmvBand: mcmv.band?.label ?? null,
+            mcmvSubsidy: mcmv.subsidy,
+            mcmvVerdict: mcmv.verdict,
+            manual,
+            fgts,
+            overrides,
+          }
+        : null,
+    [
+      canSimulate,
+      clientName,
+      propertyValue,
+      grossIncome,
+      downPayment,
+      effectivePrincipal,
+      effectiveAnnualRate,
+      months,
+      system,
+      indexer,
+      inputMode,
+      realInstallment,
+      result.firstInstallment,
+      result.totalInterest,
+      result.totalPaid,
+      result.monthsSaved,
+      mcmvEnabled,
+      mcmv,
+      manual,
+      fgts,
+      overrides,
+    ],
+  );
+
+  // Carrega uma simulação salva: restaura todos os parâmetros como estavam.
+  const handleLoadSimulation = (saved: SavedSimulation) => {
+    setClientName(saved.clientName);
+    setPropertyValue(saved.propertyValue);
+    setPrincipal(saved.financedAmount);
+    setAnnualRate(saved.annualRate);
+    setMonths(saved.months);
+    setSystem(saved.system);
+    setIndexer(saved.indexer);
+    setInputMode(saved.inputMode);
+    setRealInstallment(saved.realInstallment);
+    setManual(saved.manual);
+    setFgts(saved.fgts);
+    setOverrides(saved.overrides);
+    setMcmvEnabled(saved.mcmvEnabled);
+    setGrossIncome(saved.grossIncome);
+    setDownPayment(saved.downPayment);
+    setEditingSimulationId(saved.id);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
   return (
     <>
       {mounted && canSimulate ? (
@@ -214,6 +293,14 @@ function Simulador() {
               <span className="font-semibold text-foreground">{clientName}</span>
             </p>
           ) : null}
+
+          <SavedSimulationsPanel
+            snapshot={snapshot}
+            editingId={editingSimulationId}
+            onSaved={(id) => setEditingSimulationId(id)}
+            onLoad={handleLoadSimulation}
+            onEditingChange={setEditingSimulationId}
+          />
 
           <section className="card-elevated p-5 print-block">
             <div className="flex flex-wrap items-center justify-between gap-3">

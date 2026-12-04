@@ -175,7 +175,7 @@ export function computeMcmv(input: McmvInput): McmvResult {
 
 /** Resumo curto em pt-BR para copiar e enviar no WhatsApp. */
 export function buildMcmvSummary(input: {
-  clientName?: string;
+  clientName?: string | undefined;
   system: string;
   result: McmvResult;
   firstInstallment: number;
