@@ -255,9 +255,14 @@ function Simulador() {
 
           <section className="card-elevated p-5 print-block">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 className="font-display text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-                Parâmetros do financiamento
-              </h2>
+              <div>
+                <h2 className="font-display text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+                  Parâmetros do financiamento
+                </h2>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Começa com valores de exemplo — ajuste para os dados do cliente.
+                </p>
+              </div>
               <Tabs
                 value={inputMode}
                 onValueChange={(v) => setInputMode(v as "RATE" | "INSTALLMENT")}
@@ -367,7 +372,7 @@ function Simulador() {
           <div className="card-elevated flex flex-wrap items-center justify-between gap-3 p-4">
             <div>
               <p className="font-display text-sm font-semibold text-foreground">
-                Modo MCMV — Cabe no bolso
+                Minha Casa Minha Vida
               </p>
               <p className="mt-0.5 text-xs text-muted-foreground">
                 {mcmvEnabled
@@ -453,18 +458,21 @@ function Simulador() {
                 value={caixaInstallment}
                 onChange={setCaixaInstallment}
                 currency
+                emptyWhenZero
               />
               <NumberField
                 label="Prazo informado pela Caixa"
                 value={caixaMonths}
                 onChange={(v) => setCaixaMonths(Math.max(0, Math.round(v)))}
                 suffix="meses"
+                emptyWhenZero
               />
               <NumberField
                 label="Total informado pela Caixa"
                 value={caixaTotal}
                 onChange={setCaixaTotal}
                 currency
+                emptyWhenZero
               />
             </div>
           </section>

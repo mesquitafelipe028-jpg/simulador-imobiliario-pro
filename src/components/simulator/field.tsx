@@ -3,8 +3,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { brl } from "@/lib/amortization";
 
-const digitsToValue = (digits: string) => (digits === "" ? 0 : Number(digits) / 100);
-const valueToDigits = (v: number) => String(Math.round((Number.isFinite(v) ? v : 0) * 100));
+// Digitar o valor cheio em reais: 220000 vira R$ 220.000,00 (sem mascara de centavos).
+const digitsToValue = (digits: string) => (digits === "" ? 0 : Number(digits));
+const valueToDigits = (v: number) => String(Math.round(Number.isFinite(v) ? v : 0));
 
 interface CurrencyInputProps {
   value: number;
@@ -12,15 +13,18 @@ interface CurrencyInputProps {
   disabled?: boolean | undefined;
   className?: string | undefined;
   placeholder?: string | undefined;
+  /** Mostra o campo em branco (com placeholder) quando o valor e zero. */
+  emptyWhenZero?: boolean | undefined;
 }
 
-/** Text input with a pt-BR currency mask (cents-first typing, caret pinned to the end). */
+/** Text input with a pt-BR currency mask (whole-reais typing, caret pinned to the end). */
 export function CurrencyInput({
   value,
   onChange,
   disabled,
   className,
   placeholder,
+  emptyWhenZero,
 }: CurrencyInputProps) {
   const [digits, setDigits] = useState(() => valueToDigits(value));
   const ref = useRef<HTMLInputElement>(null);
@@ -30,7 +34,7 @@ export function CurrencyInput({
     if (!focused.current && digitsToValue(digits) !== value) setDigits(valueToDigits(value));
   }, [value, digits]);
 
-  const text = brl(digitsToValue(digits));
+  const text = emptyWhenZero && digitsToValue(digits) === 0 ? "" : brl(digitsToValue(digits));
 
   const handleChange = (raw: string) => {
     const next = raw.replace(/\D/g, "").replace(/^0+(?=\d)/, "").slice(0, 12);
@@ -48,7 +52,7 @@ export function CurrencyInput({
       type="text"
       inputMode="numeric"
       disabled={disabled}
-      placeholder={placeholder}
+      placeholder={placeholder ?? (emptyWhenZero ? "R$ 0,00" : undefined)}
       value={text}
       onFocus={() => (focused.current = true)}
       onBlur={() => {
@@ -77,10 +81,11 @@ interface DecimalInputProps {
   onChange: (v: number) => void;
   disabled?: boolean | undefined;
   className?: string | undefined;
+  emptyWhenZero?: boolean | undefined;
 }
 
 /** Text input that accepts comma or dot as decimal separator without resetting mid-typing. */
-export function DecimalInput({ value, onChange, disabled, className }: DecimalInputProps) {
+export function DecimalInput({ value, onChange, disabled, className, emptyWhenZero }: DecimalInputProps) {
   const [text, setText] = useState(() => formatLocaleNumber(value));
   const focused = useRef(false);
 
@@ -93,7 +98,8 @@ export function DecimalInput({ value, onChange, disabled, className }: DecimalIn
       type="text"
       inputMode="decimal"
       disabled={disabled}
-      value={text}
+      placeholder={emptyWhenZero ? "0" : undefined}
+      value={emptyWhenZero && value === 0 && !focused.current ? "" : text}
       onFocus={() => (focused.current = true)}
       onBlur={() => {
         focused.current = false;
@@ -120,6 +126,8 @@ interface NumberFieldProps {
   disabled?: boolean;
   /** Render with a pt-BR currency mask (R$ 1.234,56). */
   currency?: boolean;
+  /** Campo em branco quando zero (referencias opcionais, nao valor calculado). */
+  emptyWhenZero?: boolean;
 }
 
 export function NumberField({
@@ -131,6 +139,7 @@ export function NumberField({
   min = 0,
   disabled,
   currency,
+  emptyWhenZero,
 }: NumberFieldProps) {
   return (
     <div className="space-y-1.5">
@@ -143,6 +152,7 @@ export function NumberField({
             value={value}
             onChange={onChange}
             disabled={disabled}
+            emptyWhenZero={emptyWhenZero}
             className="min-h-11 font-medium tabular-nums"
           />
         ) : (
@@ -150,6 +160,7 @@ export function NumberField({
             value={value}
             onChange={onChange}
             disabled={disabled}
+            emptyWhenZero={emptyWhenZero}
             className="min-h-11 font-medium tabular-nums"
           />
         )}

@@ -41,7 +41,7 @@ function Row({ label, value, hint }: { label: string; value: string; hint?: stri
     <div className="flex items-start justify-between gap-3 border-b border-border/60 py-2.5 last:border-0">
       <div>
         <p className="text-sm text-muted-foreground">{label}</p>
-        {hint ? <p className="mt-0.5 text-xs text-muted-foreground/80">{hint}</p> : null}
+        {hint ? <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{hint}</p> : null}
       </div>
       <p className="font-display text-base font-semibold tabular-nums text-foreground">{value}</p>
     </div>
@@ -150,13 +150,13 @@ export function McmvPanel({
       {!simulationValid ? (
         <p
           role="alert"
-          className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-xs font-medium text-destructive"
+          className="rounded-lg border border-destructive/40 bg-destructive/10 p-4 text-sm font-medium text-destructive"
         >
           A simulação está inválida no momento — corrija os dados acima para ver o veredito e os
           valores do MCMV.
         </p>
-      ) : null}
-
+      ) : (
+        <>
       <div
         className={`flex flex-wrap items-center gap-3 rounded-lg p-4 ${result.verdict === "cabe" ? "bg-emerald-600/10" : result.verdict === "sem-dados" ? "bg-muted" : "bg-amber-500/10"}`}
       >
@@ -212,6 +212,8 @@ export function McmvPanel({
           hint="Entrada disponível + custos estimados de ITBI/registro"
         />
       </Card>
+        </>
+      )}
 
       <aside
         className="flex gap-3 rounded-lg border border-amber-500/40 bg-amber-500/10 p-4"

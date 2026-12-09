@@ -19,7 +19,7 @@ function Stat({
         : "text-foreground";
   return (
     <div className="card-elevated p-4 print-block">
-      <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+      <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
         {label}
       </p>
       <p className={`mt-1 font-display text-xl font-semibold tabular-nums ${toneClass}`}>{value}</p>
@@ -107,10 +107,16 @@ export function ImpactPanel({ result }: { result: SimulationResult }) {
             </div>
           </div>
         ) : (
-          <p className="mt-3 text-sm opacity-80">
-            Ative os aportes manuais ou de FGTS para ver a economia de juros e o novo prazo de
-            quitação.
-          </p>
+          <div className="mt-4 rounded-lg border border-dashed border-primary-foreground/40 p-4">
+            <p className="text-sm font-medium">
+              Quer ver quanto dá para economizar amortizando?
+            </p>
+            <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm opacity-85">
+              <li>Ative os aportes manuais ou de FGTS logo abaixo.</li>
+              <li>Informe o valor e de quanto em quanto tempo.</li>
+              <li>A economia de juros e o novo prazo aparecem aqui na hora.</li>
+            </ol>
+          </div>
         )}
       </div>
     </div>
