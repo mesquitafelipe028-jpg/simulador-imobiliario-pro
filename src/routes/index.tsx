@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { Banknote, Building2, Info, Landmark, Printer, User } from "lucide-react";
+import { Banknote, Building2, Info, Landmark, MessageCircle, Printer, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -10,7 +10,6 @@ import { NumberField } from "@/components/simulator/field";
 import { ExtrasCard } from "@/components/simulator/extras-card";
 import { ImpactPanel } from "@/components/simulator/impact-panel";
 import { McmvPanel } from "@/components/simulator/mcmv-panel";
-import { ReverseCalculator } from "@/components/simulator/reverse-calculator";
 import { BalanceChart } from "@/components/simulator/balance-chart";
 import { ScheduleTable } from "@/components/simulator/schedule-table";
 import { PrintReport } from "@/components/simulator/print-report";
@@ -76,7 +75,26 @@ function Simulador() {
   const [grossIncome, setGrossIncome] = useState(5000);
   const [downPayment, setDownPayment] = useState(20000);
   const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+  useEffect(() => {
+    setMounted(true);
+    // Link compartilhado: valores da simulação vêm na URL e preenchem a tela.
+    const params = new URLSearchParams(window.location.search);
+    const readNumber = (key: string, apply: (v: number) => void) => {
+      const raw = params.get(key);
+      if (raw == null) return;
+      const value = Number(raw);
+      if (Number.isFinite(value) && value > 0) apply(value);
+    };
+    readNumber("imovel", setPropertyValue);
+    readNumber("financiado", setPrincipal);
+    readNumber("taxa", setAnnualRate);
+    readNumber("prazo", (v) => setMonths(Math.max(1, Math.round(v))));
+    readNumber("renda", setGrossIncome);
+    readNumber("entrada", setDownPayment);
+    const sistema = params.get("sistema");
+    if (sistema === "SAC" || sistema === "PRICE") setSystem(sistema);
+    if (params.get("mcmv") === "1") setMcmvEnabled(true);
+  }, []);
 
   // Modo MCMV: o valor financiado passa a ser derivado do valor do imóvel
   // (imóvel − entrada − subsídio estimado) e o valor do imóvel entra no cálculo.
@@ -142,6 +160,41 @@ function Simulador() {
     [grossIncome, propertyValue, downPayment, result.firstInstallment],
   );
 
+  const shareOnWhatsApp = () => {
+    const params = new URLSearchParams({
+      imovel: String(Math.round(propertyValue)),
+      financiado: String(Math.round(effectivePrincipal)),
+      taxa: String(effectiveAnnualRate),
+      prazo: String(months),
+      sistema: system,
+    });
+    if (mcmvEnabled) {
+      params.set("mcmv", "1");
+      params.set("renda", String(Math.round(grossIncome)));
+      params.set("entrada", String(Math.round(downPayment)));
+    }
+    const link = `${window.location.origin}${window.location.pathname}?${params.toString()}`;
+    const entry = Math.max(0, propertyValue - effectivePrincipal - mcmvSubsidy);
+    const lines = [
+      clientName ? `Olá, ${clientName}! Segue a simulação do financiamento:` : "Segue a simulação do financiamento:",
+      "",
+      `Imóvel: ${brl(propertyValue)}`,
+      `Entrada: ${brl(entry)}`,
+      ...(mcmvEnabled && mcmvSubsidy > 0 ? [`Subsídio estimado: ${brl(mcmvSubsidy)}`] : []),
+      `Valor financiado: ${brl(effectivePrincipal)}`,
+      `Sistema: ${system} em ${months} meses`,
+      `Taxa: ${num(effectiveAnnualRate, 2)}% ao ano`,
+      `1ª parcela: ${brl(result.firstInstallment)}`,
+      `Última parcela: ${brl(result.lastInstallment)}`,
+      "",
+      "Valores simulados, sujeitos à análise da instituição financeira.",
+      `Veja a simulação completa: ${link}`,
+      "",
+      "Felipe Mesquita · @felipebragademesquita",
+    ];
+    window.open(`https://wa.me/?text=${encodeURIComponent(lines.join("\n"))}`, "_blank");
+  };
+
   const setOverride = (month: number, value: number | null) =>
     setOverrides((prev) => {
       const next = { ...prev };
@@ -201,6 +254,13 @@ function Simulador() {
                   />
                 </div>
               </div>
+              <Button
+                className="no-print min-h-11 bg-[#25d366] font-semibold text-[#06351b] hover:bg-[#1fb857]"
+                onClick={shareOnWhatsApp}
+                disabled={!canSimulate}
+              >
+                <MessageCircle className="mr-2 h-4 w-4" /> Enviar no WhatsApp
+              </Button>
               <Button variant="secondary" className="no-print min-h-11" onClick={() => window.print()}>
                 <Printer className="mr-2 h-4 w-4" /> Resumo em PDF
               </Button>
@@ -403,23 +463,6 @@ function Simulador() {
               simulationValid={canSimulate}
             />
           ) : null}
-
-          <ReverseCalculator
-            grossIncome={grossIncome}
-            downPayment={downPayment}
-            onGrossIncomeChange={setGrossIncome}
-            onDownPaymentChange={setDownPayment}
-            onApply={(property, financed, rate) => {
-              setPropertyValue(property);
-              setPrincipal(financed);
-              setAnnualRate(rate);
-              setMonths(420);
-              setSystem("PRICE");
-              setInputMode("RATE");
-              setMcmvEnabled(true);
-              window.scrollTo({ top: 0, behavior: "smooth" });
-            }}
-          />
 
           {canSimulate ? (
             <ImpactPanel result={result} />
