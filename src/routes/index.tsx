@@ -10,6 +10,7 @@ import { NumberField } from "@/components/simulator/field";
 import { ExtrasCard } from "@/components/simulator/extras-card";
 import { ImpactPanel } from "@/components/simulator/impact-panel";
 import { McmvPanel } from "@/components/simulator/mcmv-panel";
+import { ReverseCalculator } from "@/components/simulator/reverse-calculator";
 import { BalanceChart } from "@/components/simulator/balance-chart";
 import { ScheduleTable } from "@/components/simulator/schedule-table";
 import { PrintReport } from "@/components/simulator/print-report";
@@ -402,6 +403,22 @@ function Simulador() {
               simulationValid={canSimulate}
             />
           ) : null}
+
+          <ReverseCalculator
+            grossIncome={grossIncome}
+            downPayment={downPayment}
+            onGrossIncomeChange={setGrossIncome}
+            onDownPaymentChange={setDownPayment}
+            annualRate={effectiveAnnualRate}
+            months={months}
+            system={system}
+            onApply={(property, financed) => {
+              setPropertyValue(property);
+              setPrincipal(financed);
+              setMcmvEnabled(true);
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }}
+          />
 
           {canSimulate ? (
             <ImpactPanel result={result} />
