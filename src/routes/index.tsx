@@ -54,7 +54,6 @@ function Simulador() {
   const [annualRate, setAnnualRate] = useState(9.5);
   const [months, setMonths] = useState(360);
   const [system, setSystem] = useState<System>("SAC");
-  const [indexer, setIndexer] = useState<"NONE" | "TR">("NONE");
   const [inputMode, setInputMode] = useState<"RATE" | "INSTALLMENT">("RATE");
   const [realInstallment, setRealInstallment] = useState(2500);
   const [caixaInstallment, setCaixaInstallment] = useState(0);
@@ -213,7 +212,6 @@ function Simulador() {
           annualRate={effectiveAnnualRate}
           months={months}
           system={system}
-          indexer={indexer}
           caixaInstallment={caixaInstallment}
           caixaMonths={caixaMonths}
           caixaTotal={caixaTotal}
@@ -334,7 +332,7 @@ function Simulador() {
                 </TabsList>
               </Tabs>
             </div>
-            <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-6">
+            <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
               <NumberField
                 label="Valor do imóvel"
                 value={propertyValue}
@@ -383,21 +381,6 @@ function Simulador() {
                     </TabsTrigger>
                     <TabsTrigger value="PRICE" className="flex-1">
                       PRICE
-                    </TabsTrigger>
-                  </TabsList>
-                </Tabs>
-              </div>
-              <div className="space-y-1.5">
-                <Label className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                  Indexador
-                </Label>
-                <Tabs value={indexer} onValueChange={(v) => setIndexer(v as "NONE" | "TR")}>
-                  <TabsList className="min-h-11 w-full">
-                    <TabsTrigger value="NONE" className="flex-1">
-                      Sem indexador
-                    </TabsTrigger>
-                    <TabsTrigger value="TR" className="flex-1">
-                      TR
                     </TabsTrigger>
                   </TabsList>
                 </Tabs>
@@ -494,12 +477,10 @@ function Simulador() {
                 contrato. A simulação não substitui a proposta ou o cálculo oficial da instituição
                 financeira.
               </p>
-              {indexer === "TR" ? (
-                <p className="font-semibold text-foreground">
-                  Valores não incluem correção pela TR — a taxa TR pode alterar o saldo devedor e os
-                  valores reais ao longo do contrato.
-                </p>
-              ) : null}
+              <p className="font-semibold text-foreground">
+                Valores sem correção pela TR, seguros e tarifas — no contrato real, a TR corrige o
+                saldo devedor e pode alterar os valores ao longo do prazo.
+              </p>
             </div>
           </aside>
 

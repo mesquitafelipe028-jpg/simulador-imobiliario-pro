@@ -10,7 +10,6 @@ interface PrintReportProps {
   annualRate: number;
   months: number;
   system: System;
-  indexer: "NONE" | "TR";
   caixaInstallment: number;
   caixaMonths: number;
   caixaTotal: number;
@@ -96,7 +95,6 @@ export function PrintReport({
   annualRate,
   months,
   system,
-  indexer,
   caixaInstallment,
   caixaMonths,
   caixaTotal,
@@ -171,7 +169,6 @@ export function PrintReport({
           <Row label="Taxa de juros" value={`${num(annualRate, 2)}% a.a.`} />
           <Row label="Prazo" value={`${months} meses (${num(months / 12, 1)} anos)`} />
           <Row label="Sistema de amortização" value={system} />
-          <Row label="Indexador (informativo)" value={indexer === "TR" ? "TR" : "Sem indexador"} />
           <Row
             label="Taxa mensal equivalente"
             value={`${num(result.monthlyRate * 100, 4)}%`}
@@ -207,12 +204,10 @@ export function PrintReport({
           variar conforme TR, seguros, tarifas, data da amortização e condições do contrato. A
           simulação não substitui a proposta ou o cálculo oficial da instituição financeira.
         </p>
-        {indexer === "TR" ? (
-          <p className="mt-1 font-semibold text-[#12291f]">
-            Valores não incluem correção pela TR — a taxa TR pode alterar o saldo devedor e os
-            valores reais ao longo do contrato.
-          </p>
-        ) : null}
+        <p className="font-semibold">
+          Valores sem correção pela TR, seguros e tarifas — no contrato real, a TR corrige o saldo
+          devedor e pode alterar os valores ao longo do prazo.
+        </p>
       </div>
 
       {caixaInstallment > 0 || caixaMonths > 0 || caixaTotal > 0 ? (
