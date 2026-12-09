@@ -84,18 +84,40 @@ export function getMcmvBand(grossIncome: number): McmvBand | null {
 }
 
 /**
- * Subsídio estimado (R$).
- * Faixa 1: R$ 55.000. Faixa 2: cai linearmente de R$ 55.000 (renda R$ 3.200)
- * até R$ 0 (renda R$ 5.000). Faixas 3 e 4: sem subsídio direto.
- * O valor real depende da cidade, da composição familiar e da análise da Caixa.
+ * Subsídio estimado (R$), aproximação da fórmula do FGTS (IN MCID 48/2022,
+ * art. 53): fator renda máximo de R$ 50.000 até R$ 1.750, caindo em curva
+ * até R$ 1.900 em R$ 3.700; só para renda até R$ 4.000. O valor real ainda
+ * recebe fatores de cidade, imóvel e composição familiar — por isso aqui é
+ * só uma ordem de grandeza, com teto de R$ 55.000 fora da Região Norte.
+ * Renda de R$ 2.900, por exemplo, fica em torno de R$ 11 mil, não R$ 55 mil.
  */
 export function estimateSubsidy(grossIncome: number): number {
-  const band = getMcmvBand(grossIncome);
-  if (band == null || band.faixa === 3 || band.faixa === 4) return 0;
-  if (band.faixa === 1) return 55000;
-  // Faixa 2: interpolação linear 55.000 -> 0 entre R$ 3.200 e R$ 5.000.
-  const t = (grossIncome - 3200) / (5000 - 3200);
-  return Math.max(0, Math.round(55000 * (1 - Math.min(1, Math.max(0, t)))));
+  if (!Number.isFinite(grossIncome) || grossIncome <= 0 || grossIncome > 4000) return 0;
+  const base =
+    grossIncome <= 1750
+      ? 50000
+      : 1900 + (48100 * Math.pow(3700 - grossIncome, 2)) / Math.pow(1950, 2);
+  const estimated = Math.round(base * 1.1);
+  if (estimated < 1500) return 0;
+  return Math.min(55000, estimated);
+}
+
+/**
+ * Taxa nominal MCMV no Nordeste para não cotista do FGTS, por renda
+ * (Ministério das Cidades, linha financiada). Cotista paga ~0,5 p.p. menos
+ * até a Faixa 3. Acima de R$ 13.000 não é MCMV: retorna null.
+ */
+export function mcmvRateNorthEast(grossIncome: number): number | null {
+  if (!Number.isFinite(grossIncome) || grossIncome <= 0) return null;
+  if (grossIncome <= 2160) return 4.5;
+  if (grossIncome <= 2850) return 4.75;
+  if (grossIncome <= 3200) return 5.0;
+  if (grossIncome <= 3500) return 5.25;
+  if (grossIncome <= 4000) return 6.0;
+  if (grossIncome <= 5000) return 7.0;
+  if (grossIncome <= 9600) return 8.16;
+  if (grossIncome <= 13000) return 10.0;
+  return null;
 }
 
 export type McmvVerdict = "cabe" | "apertado" | "nao-cabe" | "fora-do-teto" | "sem-dados";

@@ -409,12 +409,11 @@ function Simulador() {
             downPayment={downPayment}
             onGrossIncomeChange={setGrossIncome}
             onDownPaymentChange={setDownPayment}
-            annualRate={effectiveAnnualRate}
-            months={months}
-            system={system}
-            onApply={(property, financed) => {
+            onApply={(property, financed, rate) => {
               setPropertyValue(property);
               setPrincipal(financed);
+              setAnnualRate(rate);
+              setInputMode("RATE");
               setMcmvEnabled(true);
               window.scrollTo({ top: 0, behavior: "smooth" });
             }}

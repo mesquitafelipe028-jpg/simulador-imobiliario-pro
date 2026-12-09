@@ -189,7 +189,7 @@ export function McmvPanel({
         <Row
           label="Subsídio estimado"
           value={brl(result.subsidy)}
-          hint="Faixas 1 e 2: até R$ 55.000, caindo conforme a renda sobe · Faixas 3 e 4: sem subsídio direto"
+          hint="Só até R$ 4.000 de renda, caindo forte conforme a renda sobe · teto de R$ 55.000"
         />
         <Row
           label="Valor a financiar (estimado)"
