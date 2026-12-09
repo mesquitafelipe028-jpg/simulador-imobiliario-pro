@@ -1,7 +1,7 @@
 import { CartesianGrid, Line, LineChart, ReferenceLine, XAxis, YAxis } from "recharts";
 import { brl, num, type ExtraConfig, type SimulationResult, type System } from "@/lib/amortization";
 
-const NAVY = "#2b3a63";
+const NAVY = "#1c4632";
 const GREEN = "#0f8a5f";
 
 interface PrintReportProps {
@@ -22,9 +22,9 @@ interface PrintReportProps {
 
 function Row({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex items-baseline justify-between gap-4 border-b border-dotted border-[#c9d2e3] py-1">
-      <span className="text-[10px] uppercase tracking-wide text-[#5a6685]">{label}</span>
-      <span className="text-[11px] font-semibold tabular-nums text-[#1a2440]">{value}</span>
+    <div className="flex items-baseline justify-between gap-4 border-b border-dotted border-[#cfe0d4] py-1">
+      <span className="text-[10px] uppercase tracking-wide text-[#4c5a52]">{label}</span>
+      <span className="text-[11px] font-semibold tabular-nums text-[#12291f]">{value}</span>
     </div>
   );
 }
@@ -67,7 +67,7 @@ function ScheduleRows({ rows }: { rows: SimulationResult["schedule"] }) {
       </thead>
       <tbody>
         {rows.map((r) => (
-          <tr key={r.month} className="border-b border-[#e4e9f3]">
+          <tr key={r.month} className="border-b border-[#e3ece1]">
             <td className="px-2 py-[2px] text-left font-semibold">{r.month}</td>
             <td className="px-2 py-[2px] text-right">{brl(r.openingBalance)}</td>
             <td className="px-2 py-[2px] text-right">{brl(r.interest)}</td>
@@ -141,7 +141,7 @@ export function PrintReport({
   });
 
   return (
-    <div className="hidden print:block" style={{ color: "#1a2440", printColorAdjust: "exact" }}>
+    <div className="hidden print:block" style={{ color: "#12291f", printColorAdjust: "exact" }}>
       <header
         className="flex items-start justify-between gap-6 rounded-md px-5 py-4"
         style={{ background: NAVY, color: "#fff" }}
@@ -151,7 +151,7 @@ export function PrintReport({
             Simulador de Financiamento — Felipe Mesquita
           </h1>
           <p className="mt-0.5 text-[10px] opacity-80">
-            @felipemesquita.imoveis · MCMV e crédito imobiliário
+            @felipebragademesquita · MCMV e crédito imobiliário
           </p>
         </div>
         <div className="text-right">
@@ -181,7 +181,7 @@ export function PrintReport({
       </Section>
 
       <Section title="Simulação Matemática — resultados estimados">
-        <p className="mb-2 text-[10px] text-[#5a6685]">
+        <p className="mb-2 text-[10px] text-[#4c5a52]">
           Estimativa calculada exclusivamente com base nos parâmetros informados.
         </p>
         <div className="grid grid-cols-2 gap-x-8">
@@ -196,19 +196,19 @@ export function PrintReport({
           <Row label="Total estimado de juros" value={brl(result.baseTotalInterest)} />
           <Row label="Total estimado das parcelas" value={brl(result.baseTotalPaid)} />
         </div>
-        <p className="mt-2 text-[9px] text-[#5a6685]">
+        <p className="mt-2 text-[9px] text-[#4c5a52]">
           Os totais acima são estimativas matemáticas e não representam valores definitivos de contrato.
         </p>
       </Section>
 
-      <div className="mt-3 rounded-md border border-[#c9d2e3] bg-[#f2f4f8] px-3 py-2 text-[9px] leading-relaxed text-[#46526f]" style={{ breakInside: "avoid" }}>
+      <div className="mt-3 rounded-md border border-[#cfe0d4] bg-[#f4f6f0] px-3 py-2 text-[9px] leading-relaxed text-[#33503f]" style={{ breakInside: "avoid" }}>
         <p>
           Esta é uma simulação educativa baseada nos parâmetros informados. Os valores reais podem
           variar conforme TR, seguros, tarifas, data da amortização e condições do contrato. A
           simulação não substitui a proposta ou o cálculo oficial da instituição financeira.
         </p>
         {indexer === "TR" ? (
-          <p className="mt-1 font-semibold text-[#1a2440]">
+          <p className="mt-1 font-semibold text-[#12291f]">
             Valores não incluem correção pela TR — a taxa TR pode alterar o saldo devedor e os
             valores reais ao longo do contrato.
           </p>
@@ -222,7 +222,7 @@ export function PrintReport({
             <Row label="Prazo" value={caixaMonths > 0 ? `${caixaMonths} meses` : "Não informado"} />
             <Row label="Total" value={caixaTotal > 0 ? brl(caixaTotal) : "Não informado"} />
           </div>
-          <p className="mt-1 text-[9px] text-[#5a6685]">
+          <p className="mt-1 text-[9px] text-[#4c5a52]">
             Referência comparativa; estes valores não foram calculados por este simulador.
           </p>
         </Section>
@@ -266,7 +266,7 @@ export function PrintReport({
             <Row label="Novo total pago" value={brl(result.totalPaid)} />
           </div>
         ) : (
-          <p className="mt-2 text-[11px] text-[#5a6685]">
+          <p className="mt-2 text-[11px] text-[#4c5a52]">
             Nenhum aporte extraordinário configurado nesta simulação.
           </p>
         )}
@@ -279,15 +279,15 @@ export function PrintReport({
           data={chartData}
           margin={{ top: 12, right: 16, left: 4, bottom: 4 }}
         >
-          <CartesianGrid strokeDasharray="3 3" stroke="#d9e0ee" vertical={false} />
+          <CartesianGrid strokeDasharray="3 3" stroke="#dce8de" vertical={false} />
           <XAxis
             dataKey="month"
-            tick={{ fontSize: 9, fill: "#5a6685" }}
+            tick={{ fontSize: 9, fill: "#4c5a52" }}
             tickLine={false}
-            axisLine={{ stroke: "#d9e0ee" }}
+            axisLine={{ stroke: "#dce8de" }}
           />
           <YAxis
-            tick={{ fontSize: 9, fill: "#5a6685" }}
+            tick={{ fontSize: 9, fill: "#4c5a52" }}
             tickLine={false}
             axisLine={false}
             width={56}
@@ -323,7 +323,7 @@ export function PrintReport({
             isAnimationActive={false}
           />
         </LineChart>
-        <div className="mt-1 flex gap-5 text-[9px] text-[#5a6685]">
+        <div className="mt-1 flex gap-5 text-[9px] text-[#4c5a52]">
           <span>— Saldo sem amortização (azul marinho)</span>
           <span>— Saldo com amortização (verde)</span>
         </div>
@@ -343,7 +343,7 @@ export function PrintReport({
 
       <Section title="Resumo da tabela de parcelas (anual)">
         <ScheduleRows rows={yearly} />
-        <p className="mt-1 text-[9px] text-[#5a6685]">
+        <p className="mt-1 text-[9px] text-[#4c5a52]">
           Linhas exibidas: 1º mês, cada 12º mês e o mês de quitação. Tabela completa nas páginas
           seguintes.
         </p>
@@ -362,8 +362,8 @@ export function PrintReport({
         </section>
       ))}
 
-      <footer className="mt-5 border-t border-[#c9d2e3] pt-2 text-center text-[9px] text-[#5a6685]">
-        Felipe Mesquita · @felipemesquita.imoveis — Simulação matemática gerada em {today}.
+      <footer className="mt-5 border-t border-[#cfe0d4] pt-2 text-center text-[9px] text-[#4c5a52]">
+        Felipe Mesquita · @felipebragademesquita — Simulação matemática gerada em {today}.
         Esta simulação não substitui a proposta ou o cálculo oficial da instituição financeira.
       </footer>
     </div>

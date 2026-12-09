@@ -23,7 +23,7 @@ import {
   type ExtraConfig,
   type System,
 } from "@/lib/amortization";
-import { computeMcmv, estimateSubsidy } from "@/lib/mcmv";
+import { computeMcmv, estimateSubsidy, MCMV_VERDICT_LABEL } from "@/lib/mcmv";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -173,15 +173,15 @@ function Simulador() {
         <header className="border-b border-border bg-primary text-primary-foreground">
           <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-5 py-5">
             <div className="flex items-center gap-3">
-              <span className="rounded-md bg-primary-foreground/10 p-2">
+              <span className="rounded-md bg-gold/20 p-2 text-gold">
                 <Building2 className="h-5 w-5" />
               </span>
               <div>
                 <h1 className="font-display text-lg font-semibold leading-tight">
                   Simulador de Financiamento — Felipe Mesquita
                 </h1>
-                <p className="text-xs opacity-70">
-                  @felipemesquita.imoveis · MCMV e crédito imobiliário
+                <p className="text-xs opacity-85">
+                  @felipebragademesquita · Primeiro imóvel e MCMV em Fortaleza e Caucaia
                 </p>
               </div>
             </div>
@@ -196,16 +196,54 @@ function Simulador() {
                     value={clientName}
                     onChange={(e) => setClientName(e.target.value)}
                     placeholder="Opcional"
-                    className="h-9 w-56 border-primary-foreground/25 bg-primary-foreground/10 pl-8 text-sm text-primary-foreground placeholder:text-primary-foreground/50"
+                    className="min-h-11 w-56 border-primary-foreground/25 bg-primary-foreground/10 pl-8 text-sm text-primary-foreground placeholder:text-primary-foreground/50"
                   />
                 </div>
               </div>
-              <Button variant="secondary" className="no-print h-9" onClick={() => window.print()}>
+              <Button variant="secondary" className="no-print min-h-11" onClick={() => window.print()}>
                 <Printer className="mr-2 h-4 w-4" /> Resumo em PDF
               </Button>
             </div>
           </div>
         </header>
+
+        <div className="sticky top-0 z-30 border-b-2 border-gold/60 bg-card/95 backdrop-blur print:hidden">
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-1 px-5 py-2.5">
+            {canSimulate ? (
+              <>
+                <span className="text-sm text-muted-foreground">
+                  1ª parcela{" "}
+                  <strong className="font-display text-lg font-bold tabular-nums text-primary">
+                    {brl(result.firstInstallment)}
+                  </strong>
+                </span>
+                <span className="text-sm text-muted-foreground">
+                  Última parcela{" "}
+                  <strong className="font-display text-lg font-bold tabular-nums text-foreground">
+                    {brl(result.lastInstallment)}
+                  </strong>
+                </span>
+                {mcmvEnabled ? (
+                  <span
+                    className={`rounded-full px-3 py-1 text-xs font-bold ${
+                      mcmv.verdict === "cabe"
+                        ? "bg-success-soft text-success"
+                        : mcmv.verdict === "sem-dados"
+                          ? "bg-muted text-muted-foreground"
+                          : "bg-destructive/10 text-destructive"
+                    }`}
+                  >
+                    {MCMV_VERDICT_LABEL[mcmv.verdict]}
+                  </span>
+                ) : null}
+              </>
+            ) : (
+              <span className="text-sm font-semibold text-destructive">
+                Corrija os dados para ver a parcela
+              </span>
+            )}
+          </div>
+        </div>
 
         <div className="mx-auto max-w-6xl space-y-6 px-5 py-7">
           {clientName ? (
@@ -224,7 +262,7 @@ function Simulador() {
                 value={inputMode}
                 onValueChange={(v) => setInputMode(v as "RATE" | "INSTALLMENT")}
               >
-                <TabsList className="h-9">
+                <TabsList className="min-h-11">
                   <TabsTrigger value="RATE">A partir da taxa</TabsTrigger>
                   <TabsTrigger value="INSTALLMENT">A partir da parcela real</TabsTrigger>
                 </TabsList>
@@ -273,7 +311,7 @@ function Simulador() {
                   Sistema de amortização
                 </Label>
                 <Tabs value={system} onValueChange={(v) => setSystem(v as System)}>
-                  <TabsList className="h-10 w-full">
+                  <TabsList className="min-h-11 w-full">
                     <TabsTrigger value="SAC" className="flex-1">
                       SAC
                     </TabsTrigger>
@@ -288,7 +326,7 @@ function Simulador() {
                   Indexador
                 </Label>
                 <Tabs value={indexer} onValueChange={(v) => setIndexer(v as "NONE" | "TR")}>
-                  <TabsList className="h-10 w-full">
+                  <TabsList className="min-h-11 w-full">
                     <TabsTrigger value="NONE" className="flex-1">
                       Sem indexador
                     </TabsTrigger>
@@ -484,7 +522,7 @@ function Simulador() {
           ) : null}
 
           <footer className="pt-2 text-center text-xs text-muted-foreground">
-            Felipe Mesquita · @felipemesquita.imoveis — valores simulados, sujeitos à análise da
+            Felipe Mesquita · @felipebragademesquita — valores simulados, sujeitos à análise da
             instituição financeira.
           </footer>
         </div>

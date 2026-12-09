@@ -143,14 +143,14 @@ export function NumberField({
             value={value}
             onChange={onChange}
             disabled={disabled}
-            className="h-10 font-medium tabular-nums"
+            className="min-h-11 font-medium tabular-nums"
           />
         ) : (
           <DecimalInput
             value={value}
             onChange={onChange}
             disabled={disabled}
-            className="h-10 font-medium tabular-nums"
+            className="min-h-11 font-medium tabular-nums"
           />
         )}
         {suffix ? (

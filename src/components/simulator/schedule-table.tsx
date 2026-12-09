@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { CurrencyInput } from "./field";
 import { brl, type SimulationResult } from "@/lib/amortization";
 
@@ -7,12 +8,21 @@ interface ScheduleTableProps {
   onOverride: (month: number, value: number | null) => void;
 }
 
+const INITIAL_ROWS = 24;
+
 export function ScheduleTable({ result, overrides, onOverride }: ScheduleTableProps) {
+  const [expanded, setExpanded] = useState(false);
+  const visibleRows = expanded ? result.schedule : result.schedule.slice(0, INITIAL_ROWS);
+  const hiddenCount = result.schedule.length - visibleRows.length;
   return (
+    <>
+    <p className="mb-2 text-xs text-muted-foreground sm:hidden">
+      Arraste a tabela para o lado para ver todas as colunas.
+    </p>
     <div className="max-h-[560px] overflow-auto rounded-lg border border-border">
       <table className="w-full min-w-[880px] border-collapse text-sm">
         <thead className="sticky top-0 z-10 bg-primary text-primary-foreground">
-          <tr className="text-left text-[11px] uppercase tracking-wider">
+          <tr className="text-left text-xs uppercase tracking-wider">
             <th className="px-3 py-2.5 font-semibold">Mês</th>
             <th className="px-3 py-2.5 text-right font-semibold">Saldo inicial</th>
             <th className="px-3 py-2.5 text-right font-semibold">Juros</th>
@@ -24,7 +34,7 @@ export function ScheduleTable({ result, overrides, onOverride }: ScheduleTablePr
           </tr>
         </thead>
         <tbody>
-          {result.schedule.map((row) => {
+          {visibleRows.map((row) => {
             const base = result.baseline[row.month - 1];
             const overridden = overrides[row.month] != null;
             return (
@@ -46,7 +56,7 @@ export function ScheduleTable({ result, overrides, onOverride }: ScheduleTablePr
                   <CurrencyInput
                     value={overridden ? (overrides[row.month] as number) : 0}
                     onChange={(v) => onOverride(row.month, v === 0 ? null : v)}
-                    className={`h-8 w-32 text-right text-xs tabular-nums ${
+                    className={`min-h-11 w-32 text-right text-sm tabular-nums ${
                       overridden ? "border-primary font-semibold text-primary" : ""
                     }`}
                   />
@@ -58,5 +68,17 @@ export function ScheduleTable({ result, overrides, onOverride }: ScheduleTablePr
         </tbody>
       </table>
     </div>
+    {hiddenCount > 0 || expanded ? (
+      <button
+        type="button"
+        onClick={() => setExpanded((current) => !current)}
+        className="mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-border bg-background px-4 text-sm font-semibold text-foreground hover:border-gold/60 hover:bg-muted sm:w-auto"
+      >
+        {expanded
+          ? "Mostrar só os primeiros 24 meses"
+          : `Ver todas as ${result.schedule.length} parcelas`}
+      </button>
+    ) : null}
+    </>
   );
 }
