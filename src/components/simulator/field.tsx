@@ -17,7 +17,12 @@ interface CurrencyInputProps {
   emptyWhenZero?: boolean | undefined;
 }
 
-/** Text input with a pt-BR currency mask (whole-reais typing, caret pinned to the end). */
+/**
+ * Campo de moeda em reais inteiros.
+ * Ao editar, mostra só o inteiro agrupado (sem ",00"): reler o texto formatado
+ * com centavos multiplicaria o valor a cada tecla. Fora da edição, mostra R$ com centavos.
+ * Ao focar, seleciona tudo para digitar o valor novo por cima do exemplo.
+ */
 export function CurrencyInput({
   value,
   onChange,
@@ -27,17 +32,24 @@ export function CurrencyInput({
   emptyWhenZero,
 }: CurrencyInputProps) {
   const [digits, setDigits] = useState(() => valueToDigits(value));
+  const [editing, setEditing] = useState(false);
   const ref = useRef<HTMLInputElement>(null);
-  const focused = useRef(false);
 
   useEffect(() => {
-    if (!focused.current && digitsToValue(digits) !== value) setDigits(valueToDigits(value));
-  }, [value, digits]);
+    if (!editing && digitsToValue(digits) !== value) setDigits(valueToDigits(value));
+  }, [value, digits, editing]);
 
-  const text = emptyWhenZero && digitsToValue(digits) === 0 ? "" : brl(digitsToValue(digits));
+  const grouped = digits === "" ? "" : Number(digits).toLocaleString("pt-BR");
+  const text = editing
+    ? grouped === ""
+      ? ""
+      : `R$ ${grouped}`
+    : emptyWhenZero && digitsToValue(digits) === 0
+      ? ""
+      : brl(digitsToValue(digits));
 
   const handleChange = (raw: string) => {
-    const next = raw.replace(/\D/g, "").replace(/^0+(?=\d)/, "").slice(0, 12);
+    const next = raw.replace(/\D/g, "").replace(/^0+(?=\d)/, "").slice(0, 9);
     setDigits(next);
     onChange(digitsToValue(next));
     requestAnimationFrame(() => {
@@ -52,11 +64,15 @@ export function CurrencyInput({
       type="text"
       inputMode="numeric"
       disabled={disabled}
-      placeholder={placeholder ?? (emptyWhenZero ? "R$ 0,00" : undefined)}
+      placeholder={placeholder ?? (emptyWhenZero ? "R$ 0,00" : "R$ 0")}
       value={text}
-      onFocus={() => (focused.current = true)}
+      onFocus={(e) => {
+        setEditing(true);
+        const el = e.currentTarget;
+        requestAnimationFrame(() => el.select());
+      }}
       onBlur={() => {
-        focused.current = false;
+        setEditing(false);
         setDigits(valueToDigits(value));
       }}
       onChange={(e) => handleChange(e.target.value)}
@@ -100,7 +116,11 @@ export function DecimalInput({ value, onChange, disabled, className, emptyWhenZe
       disabled={disabled}
       placeholder={emptyWhenZero ? "0" : undefined}
       value={emptyWhenZero && value === 0 && !focused.current ? "" : text}
-      onFocus={() => (focused.current = true)}
+      onFocus={(e) => {
+        focused.current = true;
+        const el = e.currentTarget;
+        requestAnimationFrame(() => el.select());
+      }}
       onBlur={() => {
         focused.current = false;
         setText(formatLocaleNumber(value));
