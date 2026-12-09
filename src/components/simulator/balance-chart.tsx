@@ -30,25 +30,26 @@ export function BalanceChart({ result }: { result: SimulationResult }) {
   const shortened = result.monthsSaved > 0;
 
   return (
-    <div className="h-[320px] w-full">
+    <div className="flex h-[340px] w-full flex-col">
+      <div className="min-h-0 flex-1">
       <ResponsiveContainer width="100%" height="100%">
-        <LineChart data={data} margin={{ top: 8, right: 12, left: 4, bottom: 0 }}>
+        <LineChart data={data} margin={{ top: 8, right: 16, left: 4, bottom: 4 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
           <XAxis
             dataKey="month"
-            tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
+            tick={{ fontSize: 12, fill: "var(--muted-foreground)" }}
             tickLine={false}
             axisLine={{ stroke: "var(--border)" }}
             label={{
               value: "Mês",
               position: "insideBottomRight",
-              offset: -4,
-              fontSize: 11,
+              offset: -2,
+              fontSize: 12,
               fill: "var(--muted-foreground)",
             }}
           />
           <YAxis
-            tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
+            tick={{ fontSize: 12, fill: "var(--muted-foreground)" }}
             tickLine={false}
             axisLine={false}
             width={72}
@@ -72,7 +73,7 @@ export function BalanceChart({ result }: { result: SimulationResult }) {
               label={{
                 value: `Quitado no mês ${payoff}`,
                 position: "top",
-                fontSize: 11,
+                fontSize: 12,
                 fill: "var(--success)",
               }}
             />
@@ -95,7 +96,8 @@ export function BalanceChart({ result }: { result: SimulationResult }) {
           />
         </LineChart>
       </ResponsiveContainer>
-      <div className="mt-2 flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
+      </div>
+      <div className="flex shrink-0 flex-wrap items-center gap-4 pt-3 text-xs font-medium text-foreground/80">
         <span className="flex items-center gap-2">
           <span className="h-0.5 w-5 rounded bg-chart-1" /> Saldo sem amortização
         </span>

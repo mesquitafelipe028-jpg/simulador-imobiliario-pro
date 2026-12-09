@@ -171,7 +171,7 @@ function Simulador() {
       ) : null}
       <main className="min-h-screen bg-background pb-16 print:hidden">
         <header className="border-b border-border bg-primary text-primary-foreground">
-          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-5 py-5">
+          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-5">
             <div className="flex items-center gap-3">
               <span className="rounded-md bg-gold/20 p-2 text-gold">
                 <Building2 className="h-5 w-5" />
@@ -187,7 +187,7 @@ function Simulador() {
             </div>
             <div className="flex items-end gap-3">
               <div className="space-y-1">
-                <Label className="text-[11px] uppercase tracking-wider opacity-70">
+                <Label className="text-xs uppercase tracking-wider opacity-90">
                   Nome do cliente
                 </Label>
                 <div className="relative">
@@ -208,7 +208,7 @@ function Simulador() {
         </header>
 
         <div className="sticky top-0 z-30 border-b-2 border-gold/60 bg-card/95 backdrop-blur print:hidden">
-          <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-1 px-5 py-2.5">
+          <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 gap-y-1 px-5 py-2.5">
             {canSimulate ? (
               <>
                 <span className="text-sm text-muted-foreground">
@@ -245,7 +245,7 @@ function Simulador() {
           </div>
         </div>
 
-        <div className="mx-auto max-w-6xl space-y-6 px-5 py-7">
+        <div className="mx-auto max-w-7xl space-y-6 px-5 py-7">
           {clientName ? (
             <p className="font-display text-sm text-muted-foreground">
               Simulação preparada para{" "}
@@ -346,7 +346,7 @@ function Simulador() {
             {inputMode === "INSTALLMENT" && !derived.error ? (
               <div className="mt-4 space-y-2">
                 <div className="rounded-lg border border-border bg-muted p-3">
-                  <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                     Taxa mensal equivalente identificada
                   </p>
                   <p className="mt-1 font-display text-lg font-semibold tabular-nums text-foreground">
@@ -529,7 +529,7 @@ function Simulador() {
             </section>
           ) : null}
 
-          <footer className="pt-2 text-center text-xs text-muted-foreground">
+          <footer className="border-t border-border pt-4 text-center text-xs font-medium text-foreground/70">
             Felipe Mesquita · @felipebragademesquita — valores simulados, sujeitos à análise da
             instituição financeira.
           </footer>

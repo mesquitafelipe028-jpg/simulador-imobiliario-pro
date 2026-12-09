@@ -72,38 +72,38 @@ export function ImpactPanel({ result }: { result: SimulationResult }) {
         {hasExtras ? (
           <div className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             <div>
-              <p className="text-xs opacity-70">Total amortizado</p>
+              <p className="text-xs opacity-85">Total amortizado</p>
               <p className="font-display text-2xl font-semibold tabular-nums">
                 {brl(result.totalExtra)}
               </p>
-              <p className="mt-1 text-xs opacity-70">
+              <p className="mt-1 text-xs opacity-85">
                 Manual {brl(result.totalManual)} · FGTS {brl(result.totalFgts)}
               </p>
             </div>
             <div>
-              <p className="text-xs opacity-70">Economia em juros</p>
+              <p className="text-xs opacity-85">Economia em juros</p>
               <p className="font-display text-2xl font-semibold tabular-nums text-success-soft">
                 {brl(result.interestSaved)}
               </p>
-              <p className="mt-1 text-xs opacity-70">
+              <p className="mt-1 text-xs opacity-85">
                 {num(result.interestSavedPct, 1)}% menos juros
               </p>
             </div>
             <div>
-              <p className="text-xs opacity-70">Novo prazo de quitação</p>
+              <p className="text-xs opacity-85">Novo prazo de quitação</p>
               <p className="font-display text-2xl font-semibold tabular-nums">
                 {result.newTerm} meses
               </p>
-              <p className="mt-1 text-xs opacity-70">
+              <p className="mt-1 text-xs opacity-85">
                 {result.monthsSaved} parcelas a menos ({num(result.monthsSaved / 12, 1)} anos)
               </p>
             </div>
             <div>
-              <p className="text-xs opacity-70">Economia no total a pagar</p>
+              <p className="text-xs opacity-85">Economia no total a pagar</p>
               <p className="font-display text-2xl font-semibold tabular-nums">
                 {num(result.totalPaidSavedPct, 1)}%
               </p>
-              <p className="mt-1 text-xs opacity-70">Novo total: {brl(result.totalPaid)}</p>
+              <p className="mt-1 text-xs opacity-85">Novo total: {brl(result.totalPaid)}</p>
             </div>
           </div>
         ) : (
