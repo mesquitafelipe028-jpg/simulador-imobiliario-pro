@@ -103,19 +103,20 @@ export function estimateSubsidy(grossIncome: number): number {
 }
 
 /**
- * Taxa nominal MCMV no Nordeste para não cotista do FGTS, por renda
- * (Ministério das Cidades, linha financiada). Cotista paga ~0,5 p.p. menos
- * até a Faixa 3. Acima de R$ 13.000 não é MCMV: retorna null.
+ * Taxa nominal MCMV no Nordeste por renda (Ministério das Cidades, linha
+ * financiada). Cotista do FGTS (3 anos ou mais) paga ~0,5 p.p. menos até a
+ * Faixa 3. Acima de R$ 13.000 não é MCMV: retorna null.
  */
-export function mcmvRateNorthEast(grossIncome: number): number | null {
+export function mcmvRateNorthEast(grossIncome: number, fgtsContributor = true): number | null {
   if (!Number.isFinite(grossIncome) || grossIncome <= 0) return null;
-  if (grossIncome <= 2160) return 4.5;
-  if (grossIncome <= 2850) return 4.75;
-  if (grossIncome <= 3200) return 5.0;
-  if (grossIncome <= 3500) return 5.25;
-  if (grossIncome <= 4000) return 6.0;
-  if (grossIncome <= 5000) return 7.0;
-  if (grossIncome <= 9600) return 8.16;
+  const discount = fgtsContributor ? 0.5 : 0;
+  if (grossIncome <= 2160) return 4.5 - discount;
+  if (grossIncome <= 2850) return 4.75 - discount;
+  if (grossIncome <= 3200) return 5.0 - discount;
+  if (grossIncome <= 3500) return 5.25 - discount;
+  if (grossIncome <= 4000) return 6.0 - discount;
+  if (grossIncome <= 5000) return 7.0 - discount;
+  if (grossIncome <= 9600) return 8.16 - discount;
   if (grossIncome <= 13000) return 10.0;
   return null;
 }

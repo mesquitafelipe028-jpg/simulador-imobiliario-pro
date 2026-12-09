@@ -413,6 +413,8 @@ function Simulador() {
               setPropertyValue(property);
               setPrincipal(financed);
               setAnnualRate(rate);
+              setMonths(420);
+              setSystem("PRICE");
               setInputMode("RATE");
               setMcmvEnabled(true);
               window.scrollTo({ top: 0, behavior: "smooth" });
