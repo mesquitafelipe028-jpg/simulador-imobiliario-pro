@@ -10,6 +10,7 @@ import { NumberField } from "@/components/simulator/field";
 import { ExtrasCard } from "@/components/simulator/extras-card";
 import { ImpactPanel } from "@/components/simulator/impact-panel";
 import { McmvPanel } from "@/components/simulator/mcmv-panel";
+import { ReverseCalculatorPanel } from "@/components/simulator/reverse-calculator-panel";
 import { BalanceChart } from "@/components/simulator/balance-chart";
 import { ScheduleTable } from "@/components/simulator/schedule-table";
 import { PrintReport } from "@/components/simulator/print-report";
@@ -73,6 +74,11 @@ function Simulador() {
   const [mcmvEnabled, setMcmvEnabled] = useState(false);
   const [grossIncome, setGrossIncome] = useState(5000);
   const [downPayment, setDownPayment] = useState(20000);
+  // Calculadora reversa ("quanto posso financiar"): campos próprios, sem login.
+  const [calcIncome, setCalcIncome] = useState(3500);
+  const [calcDownPayment, setCalcDownPayment] = useState(20000);
+  const [calcFgts, setCalcFgts] = useState(0);
+  const [calcPropertyValue, setCalcPropertyValue] = useState(220000);
   const [mounted, setMounted] = useState(false);
   useEffect(() => {
     setMounted(true);
@@ -90,6 +96,15 @@ function Simulador() {
     readNumber("prazo", (v) => setMonths(Math.max(1, Math.round(v))));
     readNumber("renda", setGrossIncome);
     readNumber("entrada", setDownPayment);
+    if (params.get("calculadora") === "1") {
+      readNumber("renda", setCalcIncome);
+      readNumber("entrada", setCalcDownPayment);
+      readNumber("imovel", setCalcPropertyValue);
+      const fgtsRaw = params.get("fgts");
+      if (fgtsRaw != null && Number.isFinite(Number(fgtsRaw))) {
+        setCalcFgts(Math.max(0, Number(fgtsRaw)));
+      }
+    }
     const sistema = params.get("sistema");
     if (sistema === "SAC" || sistema === "PRICE") setSystem(sistema);
     if (params.get("mcmv") === "1") setMcmvEnabled(true);
@@ -311,6 +326,17 @@ function Simulador() {
               <span className="font-semibold text-foreground">{clientName}</span>
             </p>
           ) : null}
+
+          <ReverseCalculatorPanel
+            grossIncome={calcIncome}
+            downPayment={calcDownPayment}
+            fgtsAvailable={calcFgts}
+            propertyValue={calcPropertyValue}
+            onGrossIncomeChange={setCalcIncome}
+            onDownPaymentChange={setCalcDownPayment}
+            onFgtsAvailableChange={setCalcFgts}
+            onPropertyValueChange={setCalcPropertyValue}
+          />
 
           <section className="card-elevated p-5 print-block">
             <div className="flex flex-wrap items-center justify-between gap-3">
