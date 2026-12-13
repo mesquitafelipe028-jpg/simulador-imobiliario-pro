@@ -1,15 +1,23 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { Banknote, Building2, Info, Landmark, MessageCircle, Printer, User } from "lucide-react";
+import {
+  Banknote,
+  Building2,
+  Calculator,
+  ChevronDown,
+  Info,
+  Landmark,
+  MessageCircle,
+  Printer,
+  User,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Switch } from "@/components/ui/switch";
 import { NumberField } from "@/components/simulator/field";
 import { ExtrasCard } from "@/components/simulator/extras-card";
 import { ImpactPanel } from "@/components/simulator/impact-panel";
-import { McmvPanel } from "@/components/simulator/mcmv-panel";
 import { ReverseCalculatorPanel } from "@/components/simulator/reverse-calculator-panel";
 import { BalanceChart } from "@/components/simulator/balance-chart";
 import { ScheduleTable } from "@/components/simulator/schedule-table";
@@ -24,7 +32,6 @@ import {
   type ExtraConfig,
   type System,
 } from "@/lib/amortization";
-import { computeMcmv, MCMV_VERDICT_LABEL } from "@/lib/mcmv";
 import {
   UNKNOWN_CHARGES,
   type MonthlyCharges,
@@ -76,9 +83,7 @@ function Simulador() {
     startMonth: 24,
   });
   const [overrides, setOverrides] = useState<Record<number, number>>({});
-  const [mcmvEnabled, setMcmvEnabled] = useState(false);
-  const [grossIncome, setGrossIncome] = useState(5000);
-  const [downPayment, setDownPayment] = useState(20000);
+  const [reverseOpen, setReverseOpen] = useState(false);
   // Calculadora reversa ("quanto posso financiar"): campos próprios, sem login.
   const [calcIncome, setCalcIncome] = useState(3500);
   const [calcDownPayment, setCalcDownPayment] = useState(20000);
@@ -93,11 +98,6 @@ function Simulador() {
   const [calcMonths, setCalcMonths] = useState(360);
   const [calcLoanToValuePct, setCalcLoanToValuePct] = useState(0);
   const [calcCharges, setCalcCharges] = useState<MonthlyCharges>(UNKNOWN_CHARGES);
-  // Modo MCMV: entrada separada, cotista e idade próprios.
-  const [mcmvFgts, setMcmvFgts] = useState(0);
-  const [mcmvBuilderEntry, setMcmvBuilderEntry] = useState(0);
-  const [mcmvFgtsContributor, setMcmvFgtsContributor] = useState<boolean | null>(null);
-  const [mcmvAge, setMcmvAge] = useState(0);
   const [mounted, setMounted] = useState(false);
   useEffect(() => {
     setMounted(true);
@@ -113,9 +113,8 @@ function Simulador() {
     readNumber("financiado", setPrincipal);
     readNumber("taxa", setAnnualRate);
     readNumber("prazo", (v) => setMonths(Math.max(1, Math.round(v))));
-    readNumber("renda", setGrossIncome);
-    readNumber("entrada", setDownPayment);
     if (params.get("calculadora") === "1") {
+      setReverseOpen(true);
       readNumber("renda", setCalcIncome);
       readNumber("entrada", setCalcDownPayment);
       readNumber("imovel", setCalcPropertyValue);
@@ -126,39 +125,9 @@ function Simulador() {
     }
     const sistema = params.get("sistema");
     if (sistema === "SAC" || sistema === "PRICE") setSystem(sistema);
-    if (params.get("mcmv") === "1") setMcmvEnabled(true);
   }, []);
 
-  // Modo MCMV: calcula a própria prestação (taxa da faixa) e o valor
-  // financiado derivado (imóvel − entrada − FGTS − parcelada − subsídio,
-  // com o teto do imóvel validado antes do subsídio).
-  const mcmv = useMemo(
-    () =>
-      computeMcmv({
-        grossIncome,
-        propertyValue,
-        downPayment,
-        fgtsAvailable: mcmvFgts,
-        builderInstallmentEntry: mcmvBuilderEntry,
-        fgtsContributor: mcmvFgtsContributor,
-        oldestBuyerAge: mcmvAge > 0 ? mcmvAge : null,
-        system,
-        months,
-      }),
-    [
-      grossIncome,
-      propertyValue,
-      downPayment,
-      mcmvFgts,
-      mcmvBuilderEntry,
-      mcmvFgtsContributor,
-      mcmvAge,
-      system,
-      months,
-    ],
-  );
-  const mcmvSubsidy = mcmvEnabled ? mcmv.subsidy : 0;
-  const effectivePrincipal = mcmvEnabled ? mcmv.financedAmount : principal;
+  const effectivePrincipal = principal;
 
   const derived = useMemo(
     () => rateFromFirstInstallment(effectivePrincipal, months, system, realInstallment),
@@ -178,17 +147,8 @@ function Simulador() {
         months,
         propertyValue,
         rateError: inputMode === "INSTALLMENT" ? derived.error : null,
-        mcmv: mcmvEnabled,
       }),
-    [
-      effectivePrincipal,
-      effectiveAnnualRate,
-      months,
-      propertyValue,
-      derived.error,
-      inputMode,
-      mcmvEnabled,
-    ],
+    [effectivePrincipal, effectiveAnnualRate, months, propertyValue, derived.error, inputMode],
   );
   const canSimulate = validation.valid;
 
@@ -214,19 +174,15 @@ function Simulador() {
       prazo: String(months),
       sistema: system,
     });
-    if (mcmvEnabled) {
-      params.set("mcmv", "1");
-      params.set("renda", String(Math.round(grossIncome)));
-      params.set("entrada", String(Math.round(downPayment)));
-    }
     const link = `${window.location.origin}${window.location.pathname}?${params.toString()}`;
-    const entry = Math.max(0, propertyValue - effectivePrincipal - mcmvSubsidy);
+    const entry = Math.max(0, propertyValue - effectivePrincipal);
     const lines = [
-      clientName ? `Olá, ${clientName}! Segue a simulação do financiamento:` : "Segue a simulação do financiamento:",
+      clientName
+        ? `Olá, ${clientName}! Segue a simulação do financiamento:`
+        : "Segue a simulação do financiamento:",
       "",
       `Imóvel: ${brl(propertyValue)}`,
       `Entrada: ${brl(entry)}`,
-      ...(mcmvEnabled && mcmvSubsidy > 0 ? [`Subsídio estimado: ${brl(mcmvSubsidy)}`] : []),
       `Valor financiado: ${brl(effectivePrincipal)}`,
       `Sistema: ${system} em ${months} meses`,
       `Taxa: ${num(effectiveAnnualRate, 2)}% ao ano`,
@@ -306,7 +262,11 @@ function Simulador() {
               >
                 <MessageCircle className="mr-2 h-4 w-4" /> Enviar no WhatsApp
               </Button>
-              <Button variant="secondary" className="no-print min-h-11" onClick={() => window.print()}>
+              <Button
+                variant="secondary"
+                className="no-print min-h-11"
+                onClick={() => window.print()}
+              >
                 <Printer className="mr-2 h-4 w-4" /> Resumo em PDF
               </Button>
             </div>
@@ -329,19 +289,6 @@ function Simulador() {
                     {brl(result.lastInstallment)}
                   </strong>
                 </span>
-                {mcmvEnabled ? (
-                  <span
-                    className={`rounded-full px-3 py-1 text-xs font-bold ${
-                      mcmv.verdict === "cabe"
-                        ? "bg-success-soft text-success"
-                        : mcmv.verdict === "sem-dados"
-                          ? "bg-muted text-muted-foreground"
-                          : "bg-destructive/10 text-destructive"
-                    }`}
-                  >
-                    {MCMV_VERDICT_LABEL[mcmv.verdict]}
-                  </span>
-                ) : null}
               </>
             ) : (
               <span className="text-sm font-semibold text-destructive">
@@ -358,33 +305,6 @@ function Simulador() {
               <span className="font-semibold text-foreground">{clientName}</span>
             </p>
           ) : null}
-
-          <ReverseCalculatorPanel
-            grossIncome={calcIncome}
-            downPayment={calcDownPayment}
-            fgtsAvailable={calcFgts}
-            builderInstallmentEntry={calcBuilderEntry}
-            propertyValue={calcPropertyValue}
-            propertyKind={calcPropertyKind}
-            fgtsContributor={calcFgtsContributor}
-            oldestBuyerAge={calcAge}
-            system={calcSystem}
-            months={calcMonths}
-            officialLoanToValuePct={calcLoanToValuePct}
-            charges={calcCharges}
-            onGrossIncomeChange={setCalcIncome}
-            onDownPaymentChange={setCalcDownPayment}
-            onFgtsAvailableChange={setCalcFgts}
-            onBuilderInstallmentEntryChange={setCalcBuilderEntry}
-            onPropertyValueChange={setCalcPropertyValue}
-            onPropertyKindChange={setCalcPropertyKind}
-            onFgtsContributorChange={setCalcFgtsContributor}
-            onOldestBuyerAgeChange={setCalcAge}
-            onSystemChange={setCalcSystem}
-            onMonthsChange={setCalcMonths}
-            onOfficialLoanToValuePctChange={setCalcLoanToValuePct}
-            onChargesChange={setCalcCharges}
-          />
 
           <section className="card-elevated p-5 print-block">
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -418,7 +338,6 @@ function Simulador() {
                 value={effectivePrincipal}
                 onChange={setPrincipal}
                 currency
-                disabled={mcmvEnabled}
               />
               {inputMode === "RATE" ? (
                 <NumberField
@@ -490,41 +409,57 @@ function Simulador() {
           <div className="card-elevated flex flex-wrap items-center justify-between gap-3 p-4">
             <div>
               <p className="font-display text-sm font-semibold text-foreground">
-                Minha Casa Minha Vida
+                Descubra quanto você pode financiar
               </p>
               <p className="mt-0.5 text-xs text-muted-foreground">
-                {mcmvEnabled
-                  ? "Ativo: o valor financiado é calculado do valor do imóvel, da entrada e do subsídio estimado."
-                  : "Ative para ver se a parcela cabe na renda da família, com faixa e subsídio estimados."}
+                Pela renda e entrada, sem cadastro. Abra só quando for usar.
               </p>
             </div>
-            <div className="flex items-center gap-2">
-              <Label htmlFor="mcmv-toggle" className="text-xs font-medium text-muted-foreground">
-                {mcmvEnabled ? "Ativado" : "Desativado"}
-              </Label>
-              <Switch id="mcmv-toggle" checked={mcmvEnabled} onCheckedChange={setMcmvEnabled} />
-            </div>
+            <Button
+              type="button"
+              variant="outline"
+              className="min-h-11"
+              aria-expanded={reverseOpen}
+              aria-controls="calculadora-reversa"
+              onClick={() => setReverseOpen((open) => !open)}
+            >
+              <Calculator className="mr-2 h-4 w-4" />
+              {reverseOpen ? "Fechar calculadora" : "Abrir calculadora"}
+              <ChevronDown
+                className={`ml-2 h-4 w-4 transition-transform ${reverseOpen ? "rotate-180" : ""}`}
+              />
+            </Button>
           </div>
 
-          {mcmvEnabled ? (
-            <McmvPanel
-              grossIncome={grossIncome}
-              downPayment={downPayment}
-              fgtsAvailable={mcmvFgts}
-              builderInstallmentEntry={mcmvBuilderEntry}
-              fgtsContributor={mcmvFgtsContributor}
-              oldestBuyerAge={mcmvAge}
-              onGrossIncomeChange={setGrossIncome}
-              onDownPaymentChange={setDownPayment}
-              onFgtsAvailableChange={setMcmvFgts}
-              onBuilderInstallmentEntryChange={setMcmvBuilderEntry}
-              onFgtsContributorChange={setMcmvFgtsContributor}
-              onOldestBuyerAgeChange={setMcmvAge}
-              propertyValue={propertyValue}
-              system={system}
-              clientName={clientName}
-              result={mcmv}
-            />
+          {reverseOpen ? (
+            <div id="calculadora-reversa">
+              <ReverseCalculatorPanel
+                grossIncome={calcIncome}
+                downPayment={calcDownPayment}
+                fgtsAvailable={calcFgts}
+                builderInstallmentEntry={calcBuilderEntry}
+                propertyValue={calcPropertyValue}
+                propertyKind={calcPropertyKind}
+                fgtsContributor={calcFgtsContributor}
+                oldestBuyerAge={calcAge}
+                system={calcSystem}
+                months={calcMonths}
+                officialLoanToValuePct={calcLoanToValuePct}
+                charges={calcCharges}
+                onGrossIncomeChange={setCalcIncome}
+                onDownPaymentChange={setCalcDownPayment}
+                onFgtsAvailableChange={setCalcFgts}
+                onBuilderInstallmentEntryChange={setCalcBuilderEntry}
+                onPropertyValueChange={setCalcPropertyValue}
+                onPropertyKindChange={setCalcPropertyKind}
+                onFgtsContributorChange={setCalcFgtsContributor}
+                onOldestBuyerAgeChange={setCalcAge}
+                onSystemChange={setCalcSystem}
+                onMonthsChange={setCalcMonths}
+                onOfficialLoanToValuePctChange={setCalcLoanToValuePct}
+                onChargesChange={setCalcCharges}
+              />
+            </div>
           ) : null}
 
           {canSimulate ? (
