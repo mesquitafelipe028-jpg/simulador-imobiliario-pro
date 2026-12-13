@@ -24,7 +24,12 @@ import {
   type ExtraConfig,
   type System,
 } from "@/lib/amortization";
-import { computeMcmv, estimateSubsidy, MCMV_VERDICT_LABEL } from "@/lib/mcmv";
+import { computeMcmv, MCMV_VERDICT_LABEL } from "@/lib/mcmv";
+import {
+  UNKNOWN_CHARGES,
+  type MonthlyCharges,
+  type PropertyKind,
+} from "@/lib/financing-parameters";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -79,6 +84,20 @@ function Simulador() {
   const [calcDownPayment, setCalcDownPayment] = useState(20000);
   const [calcFgts, setCalcFgts] = useState(0);
   const [calcPropertyValue, setCalcPropertyValue] = useState(220000);
+  const [calcBuilderEntry, setCalcBuilderEntry] = useState(0);
+  const [calcPropertyKind, setCalcPropertyKind] = useState<PropertyKind>("novo");
+  // Cotista FGTS não é presumido: null = não informado (taxa sem desconto).
+  const [calcFgtsContributor, setCalcFgtsContributor] = useState<boolean | null>(null);
+  const [calcAge, setCalcAge] = useState(0);
+  const [calcSystem, setCalcSystem] = useState<System>("SAC");
+  const [calcMonths, setCalcMonths] = useState(360);
+  const [calcLoanToValuePct, setCalcLoanToValuePct] = useState(0);
+  const [calcCharges, setCalcCharges] = useState<MonthlyCharges>(UNKNOWN_CHARGES);
+  // Modo MCMV: entrada separada, cotista e idade próprios.
+  const [mcmvFgts, setMcmvFgts] = useState(0);
+  const [mcmvBuilderEntry, setMcmvBuilderEntry] = useState(0);
+  const [mcmvFgtsContributor, setMcmvFgtsContributor] = useState<boolean | null>(null);
+  const [mcmvAge, setMcmvAge] = useState(0);
   const [mounted, setMounted] = useState(false);
   useEffect(() => {
     setMounted(true);
@@ -110,12 +129,36 @@ function Simulador() {
     if (params.get("mcmv") === "1") setMcmvEnabled(true);
   }, []);
 
-  // Modo MCMV: o valor financiado passa a ser derivado do valor do imóvel
-  // (imóvel − entrada − subsídio estimado) e o valor do imóvel entra no cálculo.
-  const mcmvSubsidy = mcmvEnabled ? estimateSubsidy(grossIncome) : 0;
-  const effectivePrincipal = mcmvEnabled
-    ? Math.max(0, propertyValue - downPayment - mcmvSubsidy)
-    : principal;
+  // Modo MCMV: calcula a própria prestação (taxa da faixa) e o valor
+  // financiado derivado (imóvel − entrada − FGTS − parcelada − subsídio,
+  // com o teto do imóvel validado antes do subsídio).
+  const mcmv = useMemo(
+    () =>
+      computeMcmv({
+        grossIncome,
+        propertyValue,
+        downPayment,
+        fgtsAvailable: mcmvFgts,
+        builderInstallmentEntry: mcmvBuilderEntry,
+        fgtsContributor: mcmvFgtsContributor,
+        oldestBuyerAge: mcmvAge > 0 ? mcmvAge : null,
+        system,
+        months,
+      }),
+    [
+      grossIncome,
+      propertyValue,
+      downPayment,
+      mcmvFgts,
+      mcmvBuilderEntry,
+      mcmvFgtsContributor,
+      mcmvAge,
+      system,
+      months,
+    ],
+  );
+  const mcmvSubsidy = mcmvEnabled ? mcmv.subsidy : 0;
+  const effectivePrincipal = mcmvEnabled ? mcmv.financedAmount : principal;
 
   const derived = useMemo(
     () => rateFromFirstInstallment(effectivePrincipal, months, system, realInstallment),
@@ -161,17 +204,6 @@ function Simulador() {
         overrides,
       }),
     [effectivePrincipal, effectiveAnnualRate, months, system, manual, fgts, overrides],
-  );
-
-  const mcmv = useMemo(
-    () =>
-      computeMcmv({
-        grossIncome,
-        propertyValue,
-        downPayment,
-        firstInstallment: result.firstInstallment,
-      }),
-    [grossIncome, propertyValue, downPayment, result.firstInstallment],
   );
 
   const shareOnWhatsApp = () => {
@@ -331,11 +363,27 @@ function Simulador() {
             grossIncome={calcIncome}
             downPayment={calcDownPayment}
             fgtsAvailable={calcFgts}
+            builderInstallmentEntry={calcBuilderEntry}
             propertyValue={calcPropertyValue}
+            propertyKind={calcPropertyKind}
+            fgtsContributor={calcFgtsContributor}
+            oldestBuyerAge={calcAge}
+            system={calcSystem}
+            months={calcMonths}
+            officialLoanToValuePct={calcLoanToValuePct}
+            charges={calcCharges}
             onGrossIncomeChange={setCalcIncome}
             onDownPaymentChange={setCalcDownPayment}
             onFgtsAvailableChange={setCalcFgts}
+            onBuilderInstallmentEntryChange={setCalcBuilderEntry}
             onPropertyValueChange={setCalcPropertyValue}
+            onPropertyKindChange={setCalcPropertyKind}
+            onFgtsContributorChange={setCalcFgtsContributor}
+            onOldestBuyerAgeChange={setCalcAge}
+            onSystemChange={setCalcSystem}
+            onMonthsChange={setCalcMonths}
+            onOfficialLoanToValuePctChange={setCalcLoanToValuePct}
+            onChargesChange={setCalcCharges}
           />
 
           <section className="card-elevated p-5 print-block">
@@ -462,14 +510,20 @@ function Simulador() {
             <McmvPanel
               grossIncome={grossIncome}
               downPayment={downPayment}
+              fgtsAvailable={mcmvFgts}
+              builderInstallmentEntry={mcmvBuilderEntry}
+              fgtsContributor={mcmvFgtsContributor}
+              oldestBuyerAge={mcmvAge}
               onGrossIncomeChange={setGrossIncome}
               onDownPaymentChange={setDownPayment}
+              onFgtsAvailableChange={setMcmvFgts}
+              onBuilderInstallmentEntryChange={setMcmvBuilderEntry}
+              onFgtsContributorChange={setMcmvFgtsContributor}
+              onOldestBuyerAgeChange={setMcmvAge}
               propertyValue={propertyValue}
-              firstInstallment={result.firstInstallment}
               system={system}
               clientName={clientName}
               result={mcmv}
-              simulationValid={canSimulate}
             />
           ) : null}
 

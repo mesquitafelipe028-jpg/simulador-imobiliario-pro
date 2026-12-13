@@ -318,3 +318,95 @@ export const brl = (v: number) =>
 
 export const num = (v: number, digits = 2) =>
   v.toLocaleString("pt-BR", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+
+/** Componentes mensais além de amortização + juros (valores informados). */
+export interface InstallmentCharges {
+  mipMonthly?: number | null;
+  dfiMonthly?: number | null;
+  adminFeeMonthly?: number | null;
+  /** TR mensal (decimal) para estimar a correção do saldo no 1º mês. */
+  trMonthlyRate?: number | null;
+}
+
+/**
+ * Decomposição da 1ª prestação: amortização, juros, seguros MIP/DFI, tarifa
+ * e correção TR separados. Componente não informado entra como 0 no total e
+ * é sinalizado em `unknownComponents` — o total é então parcial, nunca
+ * apresentado como prestação completa da Caixa.
+ */
+export interface InstallmentBreakdown {
+  amortization: number;
+  interest: number;
+  mip: number;
+  dfi: number;
+  adminFee: number;
+  /** Correção estimada do saldo pela TR no 1º mês (informativa, fora do total). */
+  trCorrection: number;
+  /** amortização + juros + seguros/tarifa informados. */
+  total: number;
+  /** Nomes dos componentes não informados (total parcial). */
+  unknownComponents: string[];
+}
+
+export function firstInstallmentBreakdown(input: {
+  principal: number;
+  annualRate: number;
+  months: number;
+  system: System;
+  charges?: InstallmentCharges;
+}): InstallmentBreakdown {
+  const { principal, annualRate, months, system } = input;
+  const charges = input.charges ?? {};
+  const unknownComponents: string[] = [];
+  if (charges.mipMonthly == null) unknownComponents.push("seguro MIP");
+  if (charges.dfiMonthly == null) unknownComponents.push("seguro DFI");
+  if (charges.adminFeeMonthly == null) unknownComponents.push("tarifa de administração");
+  if (charges.trMonthlyRate == null) unknownComponents.push("correção pela TR");
+
+  if (principal <= 0 || months <= 0) {
+    return {
+      amortization: 0,
+      interest: 0,
+      mip: 0,
+      dfi: 0,
+      adminFee: 0,
+      trCorrection: 0,
+      total: 0,
+      unknownComponents,
+    };
+  }
+
+  const monthlyRate = monthlyRateFromAnnual(annualRate);
+  const trCorrection = principal * Math.max(0, charges.trMonthlyRate ?? 0);
+  // Com TR informada, os juros do 1º mês incidem sobre o saldo corrigido
+  // (aproximação documentada; a correção em si não é somada à prestação).
+  const interest = (principal + trCorrection) * monthlyRate;
+  const amortization =
+    system === "SAC"
+      ? principal / months
+      : pricePayment(principal, months, monthlyRate) - principal * monthlyRate;
+  const mip = Math.max(0, charges.mipMonthly ?? 0);
+  const dfi = Math.max(0, charges.dfiMonthly ?? 0);
+  const adminFee = Math.max(0, charges.adminFeeMonthly ?? 0);
+  return {
+    amortization,
+    interest,
+    mip,
+    dfi,
+    adminFee,
+    trCorrection,
+    total: amortization + interest + mip + dfi + adminFee,
+    unknownComponents,
+  };
+}
+
+/**
+ * Fator da 1ª parcela (amortização + juros) por real financiado.
+ * SAC: 1/meses + taxa mensal. PRICE: parcela fixa por real.
+ * Usado para inverter a capacidade de renda em valor financiável.
+ */
+export function firstInstallmentFactor(annualRate: number, months: number, system: System): number {
+  if (months <= 0) return 0;
+  const monthlyRate = monthlyRateFromAnnual(annualRate);
+  return system === "SAC" ? 1 / months + monthlyRate : pricePayment(1, months, monthlyRate);
+}
