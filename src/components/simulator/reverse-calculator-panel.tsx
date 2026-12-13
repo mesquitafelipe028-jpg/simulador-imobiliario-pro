@@ -117,10 +117,10 @@ export function ReverseCalculatorPanel(props: ReverseCalculatorPanelProps) {
   const openWhatsApp = () => {
     const params = new URLSearchParams({
       calculadora: "1",
-      renda: String(Math.round(grossIncome)),
-      entrada: String(Math.round(downPayment)),
-      fgts: String(Math.round(fgtsAvailable)),
-      imovel: String(Math.round(propertyValue)),
+      renda: String(grossIncome),
+      entrada: String(downPayment),
+      fgts: String(fgtsAvailable),
+      imovel: String(propertyValue),
     });
     const link = `${window.location.origin}${window.location.pathname}?${params.toString()}`;
     const lines = [
@@ -164,7 +164,8 @@ export function ReverseCalculatorPanel(props: ReverseCalculatorPanelProps) {
           </h2>
           <p className="text-xs text-muted-foreground">
             Primeiro imóvel em Fortaleza e região metropolitana: informe sua renda, a entrada que
-            você tem e o valor do imóvel — a resposta sai na hora, sem cadastro.
+            você tem e o valor do imóvel — a resposta sai na hora, sem cadastro. Os dados
+            preenchidos aqui são aplicados automaticamente na calculadora de amortização acima.
           </p>
         </div>
       </div>
@@ -175,6 +176,7 @@ export function ReverseCalculatorPanel(props: ReverseCalculatorPanelProps) {
           value={grossIncome}
           onChange={props.onGrossIncomeChange}
           currency
+          emptyWhenZero
         />
         <NumberField
           label="Entrada que você tem"
@@ -195,6 +197,7 @@ export function ReverseCalculatorPanel(props: ReverseCalculatorPanelProps) {
           value={propertyValue}
           onChange={props.onPropertyValueChange}
           currency
+          emptyWhenZero
         />
         <NumberField
           label="Entrada parcelada c/ construtora (opcional)"

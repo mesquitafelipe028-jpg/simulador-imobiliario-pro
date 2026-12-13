@@ -2,10 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { brl } from "@/lib/amortization";
-
-// Digitar o valor cheio em reais: 220000 vira R$ 220.000,00 (sem mascara de centavos).
-const digitsToValue = (digits: string) => (digits === "" ? 0 : Number(digits));
-const valueToDigits = (v: number) => String(Math.round(Number.isFinite(v) ? v : 0));
+import { currencyEditingText, currencyTypingState, parseDecimalText } from "@/lib/currency-input";
 
 interface CurrencyInputProps {
   value: number;
@@ -13,15 +10,15 @@ interface CurrencyInputProps {
   disabled?: boolean | undefined;
   className?: string | undefined;
   placeholder?: string | undefined;
-  /** Mostra o campo em branco (com placeholder) quando o valor e zero. */
+  /** Mostra o campo em branco (com placeholder) quando o valor é zero. */
   emptyWhenZero?: boolean | undefined;
 }
 
 /**
- * Campo de moeda em reais inteiros.
- * Ao editar, mostra só o inteiro agrupado (sem ",00"): reler o texto formatado
- * com centavos multiplicaria o valor a cada tecla. Fora da edição, mostra R$ com centavos.
- * Ao focar, seleciona tudo para digitar o valor novo por cima do exemplo.
+ * Campo de moeda em reais COM centavos (formato brasileiro: 1.234,56).
+ * A vírgula é o separador decimal e o ponto é milhar; colar "R$ 1.234,56"
+ * também funciona. Reler o texto formatado devolve o mesmo valor, sem
+ * multiplicar a cada tecla. Ao focar, seleciona tudo para digitar por cima.
  */
 export function CurrencyInput({
   value,
@@ -31,27 +28,20 @@ export function CurrencyInput({
   placeholder,
   emptyWhenZero,
 }: CurrencyInputProps) {
-  const [digits, setDigits] = useState(() => valueToDigits(value));
+  const [text, setText] = useState(() => currencyEditingText(value));
   const [editing, setEditing] = useState(false);
   const ref = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    if (!editing && digitsToValue(digits) !== value) setDigits(valueToDigits(value));
-  }, [value, digits, editing]);
+    if (!editing) setText(currencyEditingText(value));
+  }, [value, editing]);
 
-  const grouped = digits === "" ? "" : Number(digits).toLocaleString("pt-BR");
-  const text = editing
-    ? grouped === ""
-      ? ""
-      : `R$ ${grouped}`
-    : emptyWhenZero && digitsToValue(digits) === 0
-      ? ""
-      : brl(digitsToValue(digits));
+  const display = editing ? text : emptyWhenZero && value === 0 ? "" : brl(value);
 
   const handleChange = (raw: string) => {
-    const next = raw.replace(/\D/g, "").replace(/^0+(?=\d)/, "").slice(0, 9);
-    setDigits(next);
-    onChange(digitsToValue(next));
+    const next = currencyTypingState(raw);
+    setText(next.text);
+    onChange(next.value);
     requestAnimationFrame(() => {
       const el = ref.current;
       if (el) el.setSelectionRange(el.value.length, el.value.length);
@@ -62,18 +52,19 @@ export function CurrencyInput({
     <Input
       ref={ref}
       type="text"
-      inputMode="numeric"
+      inputMode="decimal"
       disabled={disabled}
-      placeholder={placeholder ?? (emptyWhenZero ? "R$ 0,00" : "R$ 0")}
-      value={text}
+      placeholder={placeholder ?? "R$ 0,00"}
+      value={display}
       onFocus={(e) => {
         setEditing(true);
+        setText(currencyEditingText(value));
         const el = e.currentTarget;
         requestAnimationFrame(() => el.select());
       }}
       onBlur={() => {
         setEditing(false);
-        setDigits(valueToDigits(value));
+        setText(currencyEditingText(value));
       }}
       onChange={(e) => handleChange(e.target.value)}
       className={className}
@@ -81,16 +72,8 @@ export function CurrencyInput({
   );
 }
 
-/** Parse a pt-BR typed number ("4,5" / "1.234,5") into a JS number. */
-const parseLocaleNumber = (raw: string): number | null => {
-  const cleaned = raw.replace(/\s/g, "").replace(/\./g, "").replace(",", ".");
-  if (cleaned === "" || cleaned === "-") return null;
-  const n = Number(cleaned);
-  return Number.isFinite(n) ? n : null;
-};
-
 const formatLocaleNumber = (v: number) =>
-  Number.isFinite(v) ? String(v).replace(".", ",") : "";
+  Number.isFinite(v) && v !== 0 ? String(v).replace(".", ",") : "";
 
 interface DecimalInputProps {
   value: number;
@@ -98,38 +81,47 @@ interface DecimalInputProps {
   disabled?: boolean | undefined;
   className?: string | undefined;
   emptyWhenZero?: boolean | undefined;
+  placeholder?: string | undefined;
 }
 
-/** Text input that accepts comma or dot as decimal separator without resetting mid-typing. */
-export function DecimalInput({ value, onChange, disabled, className, emptyWhenZero }: DecimalInputProps) {
+/** Campo decimal pt-BR: aceita vírgula ou ponto, e apagar limpa o valor. */
+export function DecimalInput({
+  value,
+  onChange,
+  disabled,
+  className,
+  emptyWhenZero,
+  placeholder,
+}: DecimalInputProps) {
   const [text, setText] = useState(() => formatLocaleNumber(value));
-  const focused = useRef(false);
+  const [focused, setFocused] = useState(false);
 
   useEffect(() => {
-    if (!focused.current && parseLocaleNumber(text) !== value) setText(formatLocaleNumber(value));
-  }, [value, text]);
+    if (!focused && parseDecimalText(text) !== value) setText(formatLocaleNumber(value));
+  }, [value, text, focused]);
 
   return (
     <Input
       type="text"
       inputMode="decimal"
       disabled={disabled}
-      placeholder={emptyWhenZero ? "0" : undefined}
-      value={emptyWhenZero && value === 0 && !focused.current ? "" : text}
+      placeholder={placeholder ?? (emptyWhenZero ? "0" : undefined)}
+      value={emptyWhenZero && value === 0 && !focused ? "" : text}
       onFocus={(e) => {
-        focused.current = true;
+        setFocused(true);
         const el = e.currentTarget;
         requestAnimationFrame(() => el.select());
       }}
       onBlur={() => {
-        focused.current = false;
+        setFocused(false);
         setText(formatLocaleNumber(value));
       }}
       onChange={(e) => {
         const raw = e.target.value.replace(/[^\d.,-]/g, "");
         setText(raw);
-        const parsed = parseLocaleNumber(raw);
-        if (parsed != null) onChange(parsed);
+        const parsed = parseDecimalText(raw);
+        // Apagar o campo limpa o valor (volta a zero/em branco).
+        onChange(parsed ?? 0);
       }}
       className={className}
     />
@@ -146,20 +138,20 @@ interface NumberFieldProps {
   disabled?: boolean;
   /** Render with a pt-BR currency mask (R$ 1.234,56). */
   currency?: boolean;
-  /** Campo em branco quando zero (referencias opcionais, nao valor calculado). */
+  /** Campo em branco quando zero (sem valor de exemplo fingindo ser dado). */
   emptyWhenZero?: boolean;
+  placeholder?: string;
 }
 
 export function NumberField({
   label,
   value,
   onChange,
-  step = 1,
   suffix,
-  min = 0,
   disabled,
   currency,
   emptyWhenZero,
+  placeholder,
 }: NumberFieldProps) {
   return (
     <div className="space-y-1.5">
@@ -173,6 +165,7 @@ export function NumberField({
             onChange={onChange}
             disabled={disabled}
             emptyWhenZero={emptyWhenZero}
+            placeholder={placeholder}
             className="min-h-11 font-medium tabular-nums"
           />
         ) : (
@@ -181,6 +174,7 @@ export function NumberField({
             onChange={onChange}
             disabled={disabled}
             emptyWhenZero={emptyWhenZero}
+            placeholder={placeholder}
             className="min-h-11 font-medium tabular-nums"
           />
         )}

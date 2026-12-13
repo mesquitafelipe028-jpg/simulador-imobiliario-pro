@@ -32,6 +32,7 @@ import {
   type ExtraConfig,
   type System,
 } from "@/lib/amortization";
+import { computeReverse } from "@/lib/reverse-calculator";
 import {
   UNKNOWN_CHARGES,
   type MonthlyCharges,
@@ -62,33 +63,36 @@ export const Route = createFileRoute("/")({
 
 function Simulador() {
   const [clientName, setClientName] = useState("");
-  const [principal, setPrincipal] = useState(250000);
-  const [propertyValue, setPropertyValue] = useState(300000);
-  const [annualRate, setAnnualRate] = useState(9.5);
+  const [principal, setPrincipal] = useState(0);
+  const [propertyValue, setPropertyValue] = useState(0);
+  const [annualRate, setAnnualRate] = useState(0);
   const [months, setMonths] = useState(360);
   const [system, setSystem] = useState<System>("SAC");
   const [inputMode, setInputMode] = useState<"RATE" | "INSTALLMENT">("RATE");
-  const [realInstallment, setRealInstallment] = useState(2500);
+  const [realInstallment, setRealInstallment] = useState(0);
   const [caixaInstallment, setCaixaInstallment] = useState(0);
   const [caixaMonths, setCaixaMonths] = useState(0);
   const [caixaTotal, setCaixaTotal] = useState(0);
   const [manual, setManual] = useState<ExtraConfig>({
     ...defaultExtra(12),
-    amount: 5000,
+    amount: 0,
     startMonth: 12,
   });
   const [fgts, setFgts] = useState<ExtraConfig>({
     ...defaultExtra(24),
-    amount: 15000,
+    amount: 0,
     startMonth: 24,
   });
   const [overrides, setOverrides] = useState<Record<number, number>>({});
   const [reverseOpen, setReverseOpen] = useState(false);
+  // true quando o usuário preenche a calculadora reversa (ou vem de link dela):
+  // os dados dela passam a alimentar a calculadora de amortização.
+  const [reverseUsed, setReverseUsed] = useState(false);
   // Calculadora reversa ("quanto posso financiar"): campos próprios, sem login.
-  const [calcIncome, setCalcIncome] = useState(3500);
-  const [calcDownPayment, setCalcDownPayment] = useState(20000);
+  const [calcIncome, setCalcIncome] = useState(0);
+  const [calcDownPayment, setCalcDownPayment] = useState(0);
   const [calcFgts, setCalcFgts] = useState(0);
-  const [calcPropertyValue, setCalcPropertyValue] = useState(220000);
+  const [calcPropertyValue, setCalcPropertyValue] = useState(0);
   const [calcBuilderEntry, setCalcBuilderEntry] = useState(0);
   const [calcPropertyKind, setCalcPropertyKind] = useState<PropertyKind>("novo");
   // Cotista FGTS não é presumido: null = não informado (taxa sem desconto).
@@ -115,6 +119,7 @@ function Simulador() {
     readNumber("prazo", (v) => setMonths(Math.max(1, Math.round(v))));
     if (params.get("calculadora") === "1") {
       setReverseOpen(true);
+      setReverseUsed(true);
       readNumber("renda", setCalcIncome);
       readNumber("entrada", setCalcDownPayment);
       readNumber("imovel", setCalcPropertyValue);
@@ -126,6 +131,61 @@ function Simulador() {
     const sistema = params.get("sistema");
     if (sistema === "SAC" || sistema === "PRICE") setSystem(sistema);
   }, []);
+
+  // Resultado da calculadora reversa (mesma função do painel).
+  const reverseResult = useMemo(
+    () =>
+      computeReverse({
+        grossIncome: calcIncome,
+        downPayment: calcDownPayment,
+        fgtsAvailable: calcFgts,
+        builderInstallmentEntry: calcBuilderEntry,
+        propertyValue: calcPropertyValue,
+        propertyKind: calcPropertyKind,
+        fgtsContributor: calcFgtsContributor,
+        oldestBuyerAge: calcAge > 0 ? calcAge : null,
+        system: calcSystem,
+        months: calcMonths,
+        officialLoanToValuePct: calcLoanToValuePct > 0 ? calcLoanToValuePct : null,
+        charges: calcCharges,
+      }),
+    [
+      calcIncome,
+      calcDownPayment,
+      calcFgts,
+      calcBuilderEntry,
+      calcPropertyValue,
+      calcPropertyKind,
+      calcFgtsContributor,
+      calcAge,
+      calcSystem,
+      calcMonths,
+      calcLoanToValuePct,
+      calcCharges,
+    ],
+  );
+
+  // Ao usar a calculadora reversa, a de amortização já usa os dados dela:
+  // valor do imóvel sempre; financiado, taxa da faixa, prazo e sistema
+  // quando o resultado está completo. Sem usar, nada é aplicado.
+  useEffect(() => {
+    if (!reverseUsed) return;
+    if (calcPropertyValue > 0) setPropertyValue(calcPropertyValue);
+    if (reverseResult.verdict !== "sem-dados" && reverseResult.financedAmount > 0) {
+      setPrincipal(Math.round(reverseResult.financedAmount * 100) / 100);
+      setAnnualRate(reverseResult.annualRate);
+      setMonths(reverseResult.months);
+      setSystem(reverseResult.system);
+      setInputMode("RATE");
+    }
+  }, [reverseUsed, calcPropertyValue, reverseResult]);
+
+  function markReverseUsed<T>(apply: (v: T) => void) {
+    return (v: T) => {
+      setReverseUsed(true);
+      apply(v);
+    };
+  }
 
   const effectivePrincipal = principal;
 
@@ -151,6 +211,9 @@ function Simulador() {
     [effectivePrincipal, effectiveAnnualRate, months, propertyValue, derived.error, inputMode],
   );
   const canSimulate = validation.valid;
+  // Nada preenchido ainda: mostrar orientação, não erro nem resultado.
+  const mainBlank =
+    principal === 0 && propertyValue === 0 && annualRate === 0 && realInstallment === 0;
 
   const result = useMemo(
     () =>
@@ -168,8 +231,8 @@ function Simulador() {
 
   const shareOnWhatsApp = () => {
     const params = new URLSearchParams({
-      imovel: String(Math.round(propertyValue)),
-      financiado: String(Math.round(effectivePrincipal)),
+      imovel: String(propertyValue),
+      financiado: String(effectivePrincipal),
       taxa: String(effectiveAnnualRate),
       prazo: String(months),
       sistema: system,
@@ -266,6 +329,7 @@ function Simulador() {
                 variant="secondary"
                 className="no-print min-h-11"
                 onClick={() => window.print()}
+                disabled={!canSimulate}
               >
                 <Printer className="mr-2 h-4 w-4" /> Resumo em PDF
               </Button>
@@ -290,6 +354,10 @@ function Simulador() {
                   </strong>
                 </span>
               </>
+            ) : mainBlank ? (
+              <span className="text-sm text-muted-foreground">
+                Preencha os parâmetros para ver a parcela
+              </span>
             ) : (
               <span className="text-sm font-semibold text-destructive">
                 Corrija os dados para ver a parcela
@@ -313,7 +381,8 @@ function Simulador() {
                   Parâmetros do financiamento
                 </h2>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  Começa com valores de exemplo — ajuste para os dados do cliente.
+                  Campos em branco: preencha com os dados do cliente ou use a calculadora abaixo —
+                  os dados dela são aplicados aqui automaticamente.
                 </p>
               </div>
               <Tabs
@@ -332,12 +401,14 @@ function Simulador() {
                 value={propertyValue}
                 onChange={setPropertyValue}
                 currency
+                emptyWhenZero
               />
               <NumberField
                 label="Valor financiado"
                 value={effectivePrincipal}
                 onChange={setPrincipal}
                 currency
+                emptyWhenZero
               />
               {inputMode === "RATE" ? (
                 <NumberField
@@ -346,6 +417,8 @@ function Simulador() {
                   onChange={setAnnualRate}
                   step={0.1}
                   suffix="% a.a."
+                  emptyWhenZero
+                  placeholder="0,00"
                 />
               ) : (
                 <NumberField
@@ -353,6 +426,7 @@ function Simulador() {
                   value={realInstallment}
                   onChange={setRealInstallment}
                   currency
+                  emptyWhenZero
                 />
               )}
               <NumberField
@@ -446,24 +520,43 @@ function Simulador() {
                 months={calcMonths}
                 officialLoanToValuePct={calcLoanToValuePct}
                 charges={calcCharges}
-                onGrossIncomeChange={setCalcIncome}
-                onDownPaymentChange={setCalcDownPayment}
-                onFgtsAvailableChange={setCalcFgts}
-                onBuilderInstallmentEntryChange={setCalcBuilderEntry}
-                onPropertyValueChange={setCalcPropertyValue}
-                onPropertyKindChange={setCalcPropertyKind}
-                onFgtsContributorChange={setCalcFgtsContributor}
-                onOldestBuyerAgeChange={setCalcAge}
-                onSystemChange={setCalcSystem}
-                onMonthsChange={setCalcMonths}
-                onOfficialLoanToValuePctChange={setCalcLoanToValuePct}
-                onChargesChange={setCalcCharges}
+                onGrossIncomeChange={markReverseUsed(setCalcIncome)}
+                onDownPaymentChange={markReverseUsed(setCalcDownPayment)}
+                onFgtsAvailableChange={markReverseUsed(setCalcFgts)}
+                onBuilderInstallmentEntryChange={markReverseUsed(setCalcBuilderEntry)}
+                onPropertyValueChange={markReverseUsed(setCalcPropertyValue)}
+                onPropertyKindChange={markReverseUsed(setCalcPropertyKind)}
+                onFgtsContributorChange={markReverseUsed(setCalcFgtsContributor)}
+                onOldestBuyerAgeChange={markReverseUsed(setCalcAge)}
+                onSystemChange={markReverseUsed(setCalcSystem)}
+                onMonthsChange={markReverseUsed(setCalcMonths)}
+                onOfficialLoanToValuePctChange={markReverseUsed(setCalcLoanToValuePct)}
+                onChargesChange={markReverseUsed(setCalcCharges)}
               />
             </div>
           ) : null}
 
           {canSimulate ? (
             <ImpactPanel result={result} />
+          ) : mainBlank ? (
+            <div className="rounded-lg border border-border bg-muted p-4">
+              <p className="text-sm font-semibold text-foreground">Nenhum dado preenchido ainda.</p>
+              <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                Preencha valor do imóvel, valor financiado, taxa e prazo acima — ou abra a
+                calculadora “Descubra quanto você pode financiar”: os dados preenchidos nela são
+                aplicados automaticamente nesta calculadora de amortização.
+              </p>
+              {!reverseOpen ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="mt-3 min-h-11"
+                  onClick={() => setReverseOpen(true)}
+                >
+                  <Calculator className="mr-2 h-4 w-4" /> Abrir calculadora
+                </Button>
+              ) : null}
+            </div>
           ) : (
             <div
               role="alert"

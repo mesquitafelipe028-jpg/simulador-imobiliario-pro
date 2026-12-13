@@ -37,6 +37,7 @@ export function ExtrasCard({ title, hint, icon, config, onChange }: ExtrasCardPr
           value={config.amount}
           onChange={(v) => set("amount", v)}
           currency
+          emptyWhenZero
         />
         <NumberField
           label="A cada"
@@ -67,6 +68,7 @@ export function ExtrasCard({ title, hint, icon, config, onChange }: ExtrasCardPr
             onChange={(v) => set("untilMonth", Math.max(1, Math.round(v)))}
             disabled={!limited}
             min={1}
+            emptyWhenZero
           />
         </div>
       </div>
