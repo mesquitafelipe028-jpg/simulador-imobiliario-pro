@@ -364,9 +364,9 @@ function Simulador() {
                   />
                 </div>
               </div>
-              <div className="flex flex-wrap gap-3">
+              <div className="grid w-full grid-cols-2 gap-3 lg:flex lg:w-auto">
                 <Button
-                  className="no-print min-h-11 min-w-0 flex-1 whitespace-normal text-center leading-tight bg-[#25d366] font-semibold text-[#06351b] hover:bg-[#1fb857] lg:flex-none"
+                  className="no-print min-h-11 w-full min-w-0 whitespace-normal px-2 text-center leading-tight lg:w-auto bg-[#25d366] font-semibold text-[#06351b] hover:bg-[#1fb857] lg:flex-none"
                   onClick={shareOnWhatsApp}
                   disabled={!canSimulate}
                 >
@@ -374,7 +374,7 @@ function Simulador() {
                 </Button>
                 <Button
                   variant="secondary"
-                  className="no-print min-h-11 min-w-0 flex-1 whitespace-normal text-center leading-tight lg:flex-none"
+                  className="no-print min-h-11 w-full min-w-0 whitespace-normal px-2 text-center leading-tight lg:w-auto lg:flex-none"
                   onClick={() => window.print()}
                   disabled={!canSimulate}
                 >
@@ -382,7 +382,7 @@ function Simulador() {
                 </Button>
                 <Button
                   variant="secondary"
-                  className="no-print min-h-11 min-w-0 flex-1 whitespace-normal text-center leading-tight lg:flex-none"
+                  className="no-print min-h-11 w-full min-w-0 whitespace-normal px-2 text-center leading-tight lg:w-auto lg:flex-none"
                   onClick={handleSaveSimulation}
                   disabled={!canSimulate}
                 >
@@ -391,7 +391,7 @@ function Simulador() {
                 <Button
                   asChild
                   variant="outline"
-                  className="no-print min-h-11 min-w-0 flex-1 whitespace-normal text-center leading-tight lg:flex-none"
+                  className="no-print min-h-11 w-full min-w-0 whitespace-normal px-2 text-center leading-tight lg:w-auto lg:flex-none"
                 >
                   <Link to="/corretor">
                     <FolderOpen className="mr-2 h-4 w-4 shrink-0" /> Minhas simulações

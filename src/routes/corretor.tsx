@@ -86,11 +86,11 @@ function SavedSimulationsPage() {
               </p>
             </div>
           </div>
-          <div className="flex flex-wrap gap-3">
+          <div className="w-full lg:w-auto">
             <Button
               asChild
               variant="secondary"
-              className="min-h-11 min-w-0 flex-1 whitespace-normal text-center leading-tight lg:flex-none"
+              className="min-h-11 w-full min-w-0 whitespace-normal px-2 text-center leading-tight lg:w-auto"
             >
               <Link to="/">
                 <ArrowLeft className="mr-2 h-4 w-4 shrink-0" /> Voltar à calculadora
@@ -107,11 +107,11 @@ function SavedSimulationsPage() {
           abaixo.
         </p>
 
-        <div className="flex flex-wrap gap-3">
+        <div className="grid grid-cols-2 gap-3 sm:flex">
           <Button
             type="button"
             variant="outline"
-            className="min-h-11 min-w-0 flex-1 whitespace-normal text-center leading-tight sm:flex-none"
+            className="min-h-11 w-full min-w-0 whitespace-normal px-2 text-center leading-tight sm:w-auto"
             onClick={exportFile}
             disabled={!simulations || simulations.length === 0}
           >
@@ -120,7 +120,7 @@ function SavedSimulationsPage() {
           <Button
             type="button"
             variant="outline"
-            className="min-h-11 min-w-0 flex-1 whitespace-normal text-center leading-tight sm:flex-none"
+            className="min-h-11 w-full min-w-0 whitespace-normal px-2 text-center leading-tight sm:w-auto"
             onClick={() => fileInputRef.current?.click()}
           >
             <Upload className="mr-2 h-4 w-4 shrink-0" /> Importar de outro aparelho
@@ -213,10 +213,10 @@ function SavedSimulationsPage() {
                     <dd>{sim.system}</dd>
                   </div>
                 </dl>
-                <div className="mt-4 flex flex-wrap gap-3">
+                <div className="mt-4 grid grid-cols-2 gap-3 sm:flex">
                   <Button
                     asChild
-                    className="min-h-11 min-w-0 flex-1 whitespace-normal text-center leading-tight sm:flex-none"
+                    className="min-h-11 w-full min-w-0 whitespace-normal px-2 text-center leading-tight sm:w-auto"
                   >
                     <a href={`/?${simulationToCalculatorParams(sim).toString()}`}>
                       <FolderOpen className="mr-2 h-4 w-4 shrink-0" /> Abrir na calculadora
@@ -225,7 +225,7 @@ function SavedSimulationsPage() {
                   <Button
                     type="button"
                     variant="outline"
-                    className="min-h-11 min-w-0 flex-1 whitespace-normal text-center leading-tight text-destructive sm:flex-none"
+                    className="min-h-11 w-full min-w-0 whitespace-normal px-2 text-center leading-tight text-destructive sm:w-auto"
                     onClick={() => remove(sim)}
                   >
                     <Trash2 className="mr-2 h-4 w-4 shrink-0" /> Excluir
