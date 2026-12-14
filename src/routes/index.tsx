@@ -11,7 +11,7 @@ import {
   Printer,
   Save,
   User,
-  UserRound,
+  FolderOpen,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -35,14 +35,7 @@ import {
   type System,
 } from "@/lib/amortization";
 import { computeReverse } from "@/lib/reverse-calculator";
-import { BrokerAuthDialog, useBrokerUser } from "@/components/simulator/broker-auth";
-import {
-  saveSimulation,
-  stashPendingSimulation,
-  takePendingSimulation,
-  type SimulationPayload,
-} from "@/lib/saved-simulations";
-import { getSupabase } from "@/lib/supabase-client";
+import { saveSimulation, type SimulationPayload } from "@/lib/saved-simulations";
 import {
   UNKNOWN_CHARGES,
   type MonthlyCharges,
@@ -113,8 +106,6 @@ function Simulador() {
   const [calcLoanToValuePct, setCalcLoanToValuePct] = useState(0);
   const [calcCharges, setCalcCharges] = useState<MonthlyCharges>(UNKNOWN_CHARGES);
   const [mounted, setMounted] = useState(false);
-  const { user: brokerUser } = useBrokerUser();
-  const [authOpen, setAuthOpen] = useState(false);
   const [saveMessage, setSaveMessage] = useState("");
   useEffect(() => {
     setMounted(true);
@@ -264,45 +255,22 @@ function Simulador() {
     overrides,
   });
 
-  // Quem clicou "Salvar simulação" deslogado não perde os dados: ao concluir
-  // o login (Google ou link mágico voltam para cá), salvamos automaticamente.
-  useEffect(() => {
-    if (!brokerUser) return;
-    const pending = takePendingSimulation();
-    if (!pending) return;
-    const supabase = getSupabase();
-    if (!supabase) return;
-    saveSimulation(supabase, pending)
-      .then(() =>
-        setSaveMessage(
-          `Simulação de ${pending.clientName || "cliente"} salva na Área do corretor.`,
-        ),
-      )
-      .catch(() =>
-        setSaveMessage("Você entrou, mas não foi possível salvar agora. Toque em Salvar de novo."),
-      );
-  }, [brokerUser]);
-
-  const handleSaveSimulation = async () => {
+  // Salvar sem login: direto no aparelho (localStorage). Fica só neste
+  // navegador — a página "Minhas simulações" avisa e permite exportar.
+  const handleSaveSimulation = () => {
     let name = clientName.trim();
     if (!name) {
       name = (window.prompt("Nome do cliente para salvar esta simulação:") ?? "").trim();
       if (!name) return;
       setClientName(name);
     }
-    const payload = buildPayload(name);
-    if (!brokerUser) {
-      stashPendingSimulation(payload);
-      setAuthOpen(true);
-      return;
-    }
-    const supabase = getSupabase();
-    if (!supabase) return;
     try {
-      await saveSimulation(supabase, payload);
-      setSaveMessage(`Simulação de ${name} salva na Área do corretor.`);
+      saveSimulation(buildPayload(name));
+      setSaveMessage(`Simulação de ${name} salva neste aparelho.`);
     } catch {
-      setSaveMessage("Não foi possível salvar agora. Tente de novo em instantes.");
+      setSaveMessage(
+        "Não foi possível salvar neste navegador. Verifique se ele permite guardar dados do site e tente de novo.",
+      );
     }
   };
 
@@ -420,25 +388,15 @@ function Simulador() {
                 >
                   <Save className="mr-2 h-4 w-4 shrink-0" /> Salvar simulação
                 </Button>
-                {brokerUser ? (
-                  <Button
-                    asChild
-                    variant="outline"
-                    className="no-print min-h-11 min-w-0 flex-1 whitespace-normal text-center leading-tight lg:flex-none"
-                  >
-                    <Link to="/corretor">
-                      <UserRound className="mr-2 h-4 w-4 shrink-0" /> Área do corretor
-                    </Link>
-                  </Button>
-                ) : (
-                  <Button
-                    variant="outline"
-                    className="no-print min-h-11 min-w-0 flex-1 whitespace-normal text-center leading-tight lg:flex-none"
-                    onClick={() => setAuthOpen(true)}
-                  >
-                    <UserRound className="mr-2 h-4 w-4 shrink-0" /> Área do corretor
-                  </Button>
-                )}
+                <Button
+                  asChild
+                  variant="outline"
+                  className="no-print min-h-11 min-w-0 flex-1 whitespace-normal text-center leading-tight lg:flex-none"
+                >
+                  <Link to="/corretor">
+                    <FolderOpen className="mr-2 h-4 w-4 shrink-0" /> Minhas simulações
+                  </Link>
+                </Button>
               </div>
             </div>
           </div>
@@ -816,12 +774,6 @@ function Simulador() {
           </footer>
         </div>
       </main>
-      <BrokerAuthDialog
-        open={authOpen}
-        onOpenChange={setAuthOpen}
-        redirectPath="/"
-        reason="Entre para salvar esta simulação na Área do corretor. A calculadora continua aberta, sem login."
-      />
     </>
   );
 }

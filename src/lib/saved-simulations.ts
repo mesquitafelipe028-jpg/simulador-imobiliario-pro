@@ -1,10 +1,10 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
 import type { ExtraConfig, System } from "./amortization.ts";
 
 /**
- * Simulações salvas na Área do corretor — tabela `simulations` já existente
- * no Supabase do CRM (RLS owner-only: cada corretor só vê as próprias).
- * Schema conferido em 14/12/2026; nenhuma coluna nova é necessária.
+ * Simulações salvas NO APARELHO (localStorage do navegador), sem conta e
+ * sem login — decisão do Felipe em 14/12/2026. Ficam só neste
+ * aparelho/navegador: trocar de celular ou limpar o navegador apaga.
+ * Exportar/importar em JSON permite levar para outro aparelho.
  */
 export interface SimulationPayload {
   clientName: string;
@@ -32,104 +32,174 @@ export interface SavedSimulation extends SimulationPayload {
   updatedAt: string;
 }
 
-type Row = Record<string, unknown>;
+/** Subconjunto do Storage do navegador — injetável para testes. */
+export interface SimulationStorage {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+  removeItem(key: string): void;
+}
 
-const num = (v: unknown) => (typeof v === "number" ? v : Number(v ?? 0)) || 0;
+export const SAVED_SIMULATIONS_KEY = "cabenobolso:simulacoes-salvas";
 
-export function payloadToRow(p: SimulationPayload): Row {
+function defaultStorage(): SimulationStorage | null {
+  try {
+    return typeof window !== "undefined" ? window.localStorage : null;
+  } catch {
+    return null;
+  }
+}
+
+const num = (v: unknown) => {
+  const n = typeof v === "number" ? v : Number(v ?? 0);
+  return Number.isFinite(n) ? n : 0;
+};
+
+function normalizeExtra(raw: unknown, fallbackEvery: number): ExtraConfig {
+  const r = (raw ?? {}) as Record<string, unknown>;
   return {
-    client_name: p.clientName,
-    property_value: p.propertyValue,
-    gross_income: p.grossIncome,
-    down_payment: p.downPayment,
-    financed_amount: p.financedAmount,
-    annual_rate: p.annualRate,
-    months: p.months,
-    system: p.system,
-    input_mode: p.inputMode,
-    real_installment: p.realInstallment,
-    first_installment: p.firstInstallment,
-    total_interest: p.totalInterest,
-    total_paid: p.totalPaid,
-    months_saved: p.monthsSaved,
-    manual_amount: p.manual.amount,
-    manual_enabled: p.manual.enabled,
-    manual_every_months: p.manual.everyMonths,
-    manual_start_month: p.manual.startMonth,
-    manual_until_month: p.manual.untilMonth,
-    fgts_amount: p.fgts.amount,
-    fgts_enabled: p.fgts.enabled,
-    fgts_every_months: p.fgts.everyMonths,
-    fgts_start_month: p.fgts.startMonth,
-    fgts_until_month: p.fgts.untilMonth,
-    overrides: p.overrides,
+    enabled: Boolean(r["enabled"]),
+    amount: num(r["amount"]),
+    everyMonths: Math.round(num(r["everyMonths"])) || fallbackEvery,
+    startMonth: Math.round(num(r["startMonth"])) || fallbackEvery,
+    untilMonth: r["untilMonth"] == null ? null : Math.round(num(r["untilMonth"])),
   };
 }
 
-export function rowToSavedSimulation(row: Row): SavedSimulation {
-  const overridesRaw = (row["overrides"] ?? {}) as Record<string, unknown>;
+/**
+ * Valida/normaliza um item lido do storage ou de arquivo importado.
+ * Retorna null para item corrompido/sem sentido — nunca quebra a lista.
+ */
+export function normalizeSavedSimulation(raw: unknown): SavedSimulation | null {
+  if (!raw || typeof raw !== "object") return null;
+  const r = raw as Record<string, unknown>;
+  const financedAmount = num(r["financedAmount"]);
+  if (financedAmount <= 0) return null;
+  const overridesRaw = (r["overrides"] ?? {}) as Record<string, unknown>;
   const overrides: Record<number, number> = {};
-  for (const [month, value] of Object.entries(overridesRaw)) {
-    const v = num(value);
-    if (v > 0) overrides[Number(month)] = v;
+  if (overridesRaw && typeof overridesRaw === "object") {
+    for (const [month, value] of Object.entries(overridesRaw)) {
+      const v = num(value);
+      if (v > 0 && Number.isFinite(Number(month))) overrides[Number(month)] = v;
+    }
   }
+  const createdAt = typeof r["createdAt"] === "string" ? r["createdAt"] : "";
   return {
-    id: String(row["id"]),
-    createdAt: String(row["created_at"] ?? ""),
-    updatedAt: String(row["updated_at"] ?? ""),
-    clientName: String(row["client_name"] ?? ""),
-    propertyValue: num(row["property_value"]),
-    grossIncome: num(row["gross_income"]),
-    downPayment: num(row["down_payment"]),
-    financedAmount: num(row["financed_amount"]),
-    annualRate: num(row["annual_rate"]),
-    months: Math.round(num(row["months"])) || 360,
-    system: row["system"] === "PRICE" ? "PRICE" : "SAC",
-    inputMode: row["input_mode"] === "INSTALLMENT" ? "INSTALLMENT" : "RATE",
-    realInstallment: num(row["real_installment"]),
-    firstInstallment: num(row["first_installment"]),
-    totalInterest: num(row["total_interest"]),
-    totalPaid: num(row["total_paid"]),
-    monthsSaved: Math.round(num(row["months_saved"])),
-    manual: {
-      enabled: Boolean(row["manual_enabled"]),
-      amount: num(row["manual_amount"]),
-      everyMonths: Math.round(num(row["manual_every_months"])) || 12,
-      startMonth: Math.round(num(row["manual_start_month"])) || 12,
-      untilMonth:
-        row["manual_until_month"] == null ? null : Math.round(num(row["manual_until_month"])),
-    },
-    fgts: {
-      enabled: Boolean(row["fgts_enabled"]),
-      amount: num(row["fgts_amount"]),
-      everyMonths: Math.round(num(row["fgts_every_months"])) || 24,
-      startMonth: Math.round(num(row["fgts_start_month"])) || 24,
-      untilMonth: row["fgts_until_month"] == null ? null : Math.round(num(row["fgts_until_month"])),
-    },
+    id: typeof r["id"] === "string" && r["id"] ? r["id"] : newId(),
+    createdAt,
+    updatedAt: typeof r["updatedAt"] === "string" ? r["updatedAt"] : createdAt,
+    clientName: typeof r["clientName"] === "string" ? r["clientName"] : "",
+    propertyValue: num(r["propertyValue"]),
+    grossIncome: num(r["grossIncome"]),
+    downPayment: num(r["downPayment"]),
+    financedAmount,
+    annualRate: num(r["annualRate"]),
+    months: Math.round(num(r["months"])) || 360,
+    system: r["system"] === "PRICE" ? "PRICE" : "SAC",
+    inputMode: r["inputMode"] === "INSTALLMENT" ? "INSTALLMENT" : "RATE",
+    realInstallment: num(r["realInstallment"]),
+    firstInstallment: num(r["firstInstallment"]),
+    totalInterest: num(r["totalInterest"]),
+    totalPaid: num(r["totalPaid"]),
+    monthsSaved: Math.round(num(r["monthsSaved"])),
+    manual: normalizeExtra(r["manual"], 12),
+    fgts: normalizeExtra(r["fgts"], 24),
     overrides,
   };
 }
 
-export async function listSavedSimulations(supabase: SupabaseClient): Promise<SavedSimulation[]> {
-  const { data, error } = await supabase
-    .from("simulations")
-    .select("*")
-    .order("created_at", { ascending: false });
-  if (error) throw error;
-  return (data ?? []).map((row) => rowToSavedSimulation(row as Row));
+function newId(): string {
+  try {
+    return crypto.randomUUID();
+  } catch {
+    return `sim-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+  }
 }
 
-export async function saveSimulation(
-  supabase: SupabaseClient,
+/** Lê a lista salva; JSON corrompido ou storage indisponível vira lista vazia. */
+export function listSavedSimulations(
+  storage: SimulationStorage | null = defaultStorage(),
+): SavedSimulation[] {
+  if (!storage) return [];
+  try {
+    const raw = storage.getItem(SAVED_SIMULATIONS_KEY);
+    if (!raw) return [];
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .map(normalizeSavedSimulation)
+      .filter((s): s is SavedSimulation => s !== null)
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  } catch {
+    return [];
+  }
+}
+
+function persist(simulations: SavedSimulation[], storage: SimulationStorage | null): void {
+  if (!storage) throw new Error("Armazenamento do navegador indisponível.");
+  storage.setItem(SAVED_SIMULATIONS_KEY, JSON.stringify(simulations));
+}
+
+/** Salva direto no aparelho e devolve a simulação salva (mais recente primeiro). */
+export function saveSimulation(
   payload: SimulationPayload,
-): Promise<void> {
-  const { error } = await supabase.from("simulations").insert(payloadToRow(payload));
-  if (error) throw error;
+  storage: SimulationStorage | null = defaultStorage(),
+  now: Date = new Date(),
+): SavedSimulation {
+  const saved: SavedSimulation = {
+    ...payload,
+    id: newId(),
+    createdAt: now.toISOString(),
+    updatedAt: now.toISOString(),
+  };
+  persist([saved, ...listSavedSimulations(storage)], storage);
+  return saved;
 }
 
-export async function deleteSavedSimulation(supabase: SupabaseClient, id: string): Promise<void> {
-  const { error } = await supabase.from("simulations").delete().eq("id", id);
-  if (error) throw error;
+export function deleteSavedSimulation(
+  id: string,
+  storage: SimulationStorage | null = defaultStorage(),
+): SavedSimulation[] {
+  const remaining = listSavedSimulations(storage).filter((s) => s.id !== id);
+  persist(remaining, storage);
+  return remaining;
+}
+
+/** Exporta as simulações salvas como JSON (para levar a outro aparelho). */
+export function exportSavedSimulations(
+  storage: SimulationStorage | null = defaultStorage(),
+): string {
+  return JSON.stringify(
+    { app: "CabeNoBolso", tipo: "simulacoes-salvas", simulacoes: listSavedSimulations(storage) },
+    null,
+    2,
+  );
+}
+
+/**
+ * Importa JSON exportado (ou lista pura), somando às existentes sem duplicar
+ * ids já presentes. Retorna quantas entraram. Arquivo inválido lança erro.
+ */
+export function importSavedSimulations(
+  text: string,
+  storage: SimulationStorage | null = defaultStorage(),
+): number {
+  const parsed: unknown = JSON.parse(text);
+  const items = Array.isArray(parsed)
+    ? parsed
+    : ((parsed as Record<string, unknown> | null)?.["simulacoes"] ?? null);
+  if (!Array.isArray(items)) throw new Error("Arquivo não reconhecido.");
+  const existing = listSavedSimulations(storage);
+  const knownIds = new Set(existing.map((s) => s.id));
+  const incoming = items
+    .map(normalizeSavedSimulation)
+    .filter((s): s is SavedSimulation => s !== null && !knownIds.has(s.id));
+  if (incoming.length > 0) {
+    persist(
+      [...incoming, ...existing].sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+      storage,
+    );
+  }
+  return incoming.length;
 }
 
 /** Link para reabrir a simulação na calculadora (mesmos parâmetros do WhatsApp). */
@@ -143,34 +213,4 @@ export function simulationToCalculatorParams(sim: SavedSimulation): URLSearchPar
   });
   if (sim.clientName) params.set("cliente", sim.clientName);
   return params;
-}
-
-/**
- * Salvamento pendente: quem clica "Salvar simulação" deslogado não perde os
- * dados — o payload fica no navegador e é salvo assim que o login conclui
- * (Google ou link mágico redirecionam de volta para a calculadora).
- */
-const PENDING_KEY = "cabenobolso:pending-simulation";
-
-export function stashPendingSimulation(payload: SimulationPayload): void {
-  try {
-    window.localStorage.setItem(PENDING_KEY, JSON.stringify(payload));
-  } catch {
-    // Sem storage disponível, o usuário salva de novo após entrar.
-  }
-}
-
-export function takePendingSimulation(): SimulationPayload | null {
-  try {
-    const raw = window.localStorage.getItem(PENDING_KEY);
-    if (!raw) return null;
-    window.localStorage.removeItem(PENDING_KEY);
-    const parsed = JSON.parse(raw) as SimulationPayload;
-    if (!parsed || typeof parsed.financedAmount !== "number" || parsed.financedAmount <= 0) {
-      return null;
-    }
-    return parsed;
-  } catch {
-    return null;
-  }
 }
