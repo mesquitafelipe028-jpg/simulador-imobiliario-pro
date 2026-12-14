@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import {
   Banknote,
@@ -9,7 +9,9 @@ import {
   Landmark,
   MessageCircle,
   Printer,
+  Save,
   User,
+  UserRound,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -33,6 +35,14 @@ import {
   type System,
 } from "@/lib/amortization";
 import { computeReverse } from "@/lib/reverse-calculator";
+import { BrokerAuthDialog, useBrokerUser } from "@/components/simulator/broker-auth";
+import {
+  saveSimulation,
+  stashPendingSimulation,
+  takePendingSimulation,
+  type SimulationPayload,
+} from "@/lib/saved-simulations";
+import { getSupabase } from "@/lib/supabase-client";
 import {
   UNKNOWN_CHARGES,
   type MonthlyCharges,
@@ -103,6 +113,9 @@ function Simulador() {
   const [calcLoanToValuePct, setCalcLoanToValuePct] = useState(0);
   const [calcCharges, setCalcCharges] = useState<MonthlyCharges>(UNKNOWN_CHARGES);
   const [mounted, setMounted] = useState(false);
+  const { user: brokerUser } = useBrokerUser();
+  const [authOpen, setAuthOpen] = useState(false);
+  const [saveMessage, setSaveMessage] = useState("");
   useEffect(() => {
     setMounted(true);
     // Link compartilhado: valores da simulação vêm na URL e preenchem a tela.
@@ -128,6 +141,8 @@ function Simulador() {
         setCalcFgts(Math.max(0, Number(fgtsRaw)));
       }
     }
+    const cliente = params.get("cliente");
+    if (cliente) setClientName(cliente);
     const sistema = params.get("sistema");
     if (sistema === "SAC" || sistema === "PRICE") setSystem(sistema);
   }, []);
@@ -229,6 +244,68 @@ function Simulador() {
     [effectivePrincipal, effectiveAnnualRate, months, system, manual, fgts, overrides],
   );
 
+  const buildPayload = (name: string): SimulationPayload => ({
+    clientName: name,
+    propertyValue,
+    grossIncome: calcIncome,
+    downPayment: Math.max(0, propertyValue - effectivePrincipal),
+    financedAmount: effectivePrincipal,
+    annualRate: effectiveAnnualRate,
+    months,
+    system,
+    inputMode,
+    realInstallment,
+    firstInstallment: result.firstInstallment,
+    totalInterest: result.totalInterest,
+    totalPaid: result.totalPaid,
+    monthsSaved: result.monthsSaved,
+    manual,
+    fgts,
+    overrides,
+  });
+
+  // Quem clicou "Salvar simulação" deslogado não perde os dados: ao concluir
+  // o login (Google ou link mágico voltam para cá), salvamos automaticamente.
+  useEffect(() => {
+    if (!brokerUser) return;
+    const pending = takePendingSimulation();
+    if (!pending) return;
+    const supabase = getSupabase();
+    if (!supabase) return;
+    saveSimulation(supabase, pending)
+      .then(() =>
+        setSaveMessage(
+          `Simulação de ${pending.clientName || "cliente"} salva na Área do corretor.`,
+        ),
+      )
+      .catch(() =>
+        setSaveMessage("Você entrou, mas não foi possível salvar agora. Toque em Salvar de novo."),
+      );
+  }, [brokerUser]);
+
+  const handleSaveSimulation = async () => {
+    let name = clientName.trim();
+    if (!name) {
+      name = (window.prompt("Nome do cliente para salvar esta simulação:") ?? "").trim();
+      if (!name) return;
+      setClientName(name);
+    }
+    const payload = buildPayload(name);
+    if (!brokerUser) {
+      stashPendingSimulation(payload);
+      setAuthOpen(true);
+      return;
+    }
+    const supabase = getSupabase();
+    if (!supabase) return;
+    try {
+      await saveSimulation(supabase, payload);
+      setSaveMessage(`Simulação de ${name} salva na Área do corretor.`);
+    } catch {
+      setSaveMessage("Não foi possível salvar agora. Tente de novo em instantes.");
+    }
+  };
+
   const shareOnWhatsApp = () => {
     const params = new URLSearchParams({
       imovel: String(propertyValue),
@@ -319,7 +396,7 @@ function Simulador() {
                   />
                 </div>
               </div>
-              <div className="flex gap-3">
+              <div className="flex flex-wrap gap-3">
                 <Button
                   className="no-print min-h-11 min-w-0 flex-1 whitespace-normal text-center leading-tight bg-[#25d366] font-semibold text-[#06351b] hover:bg-[#1fb857] lg:flex-none"
                   onClick={shareOnWhatsApp}
@@ -335,6 +412,33 @@ function Simulador() {
                 >
                   <Printer className="mr-2 h-4 w-4 shrink-0" /> Resumo em PDF
                 </Button>
+                <Button
+                  variant="secondary"
+                  className="no-print min-h-11 min-w-0 flex-1 whitespace-normal text-center leading-tight lg:flex-none"
+                  onClick={handleSaveSimulation}
+                  disabled={!canSimulate}
+                >
+                  <Save className="mr-2 h-4 w-4 shrink-0" /> Salvar simulação
+                </Button>
+                {brokerUser ? (
+                  <Button
+                    asChild
+                    variant="outline"
+                    className="no-print min-h-11 min-w-0 flex-1 whitespace-normal text-center leading-tight lg:flex-none"
+                  >
+                    <Link to="/corretor">
+                      <UserRound className="mr-2 h-4 w-4 shrink-0" /> Área do corretor
+                    </Link>
+                  </Button>
+                ) : (
+                  <Button
+                    variant="outline"
+                    className="no-print min-h-11 min-w-0 flex-1 whitespace-normal text-center leading-tight lg:flex-none"
+                    onClick={() => setAuthOpen(true)}
+                  >
+                    <UserRound className="mr-2 h-4 w-4 shrink-0" /> Área do corretor
+                  </Button>
+                )}
               </div>
             </div>
           </div>
@@ -370,6 +474,14 @@ function Simulador() {
         </div>
 
         <div className="mx-auto max-w-7xl space-y-6 px-4 py-7 sm:px-5 [&>*]:min-w-0">
+          {saveMessage ? (
+            <p className="rounded-md border border-border bg-muted p-3 text-sm font-medium text-foreground">
+              {saveMessage}{" "}
+              <Link to="/corretor" className="font-semibold text-primary underline">
+                Ver simulações salvas
+              </Link>
+            </p>
+          ) : null}
           {clientName ? (
             <p className="font-display text-sm text-muted-foreground">
               Simulação preparada para{" "}
@@ -704,6 +816,12 @@ function Simulador() {
           </footer>
         </div>
       </main>
+      <BrokerAuthDialog
+        open={authOpen}
+        onOpenChange={setAuthOpen}
+        redirectPath="/"
+        reason="Entre para salvar esta simulação na Área do corretor. A calculadora continua aberta, sem login."
+      />
     </>
   );
 }
