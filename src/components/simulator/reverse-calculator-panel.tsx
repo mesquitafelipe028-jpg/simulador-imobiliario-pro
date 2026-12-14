@@ -25,14 +25,16 @@ const VERDICT_STYLE: Record<ReverseVerdict, { badge: string; box: string }> = {
 
 function Row({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
-    <div className="flex items-start justify-between gap-3 border-b border-border/60 py-2.5 last:border-0">
-      <div>
+    <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 border-b border-border/60 py-2.5 last:border-0">
+      <div className="min-w-0 flex-1 basis-40">
         <p className="text-sm text-muted-foreground">{label}</p>
         {hint ? (
           <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{hint}</p>
         ) : null}
       </div>
-      <p className="font-display text-base font-semibold tabular-nums text-foreground">{value}</p>
+      <p className="min-w-0 break-words text-right font-display text-base font-semibold tabular-nums text-foreground">
+        {value}
+      </p>
     </div>
   );
 }
@@ -124,7 +126,7 @@ export function ReverseCalculatorPanel(props: ReverseCalculatorPanelProps) {
     });
     const link = `${window.location.origin}${window.location.pathname}?${params.toString()}`;
     const lines = [
-      "Olá, Felipe! Fiz a calculadora “quanto posso financiar” no seu simulador:",
+      "Olá, Felipe! Fiz a calculadora “quanto posso financiar” no CabeNoBolso:",
       "",
       `Renda familiar bruta: ${brl(grossIncome)}`,
       `Entrada que tenho: ${brl(downPayment)}${fgtsAvailable > 0 ? ` + FGTS ${brl(fgtsAvailable)}` : ""}${builderInstallmentEntry > 0 ? ` + entrada parcelada ${brl(builderInstallmentEntry)}` : ""}`,
@@ -151,21 +153,21 @@ export function ReverseCalculatorPanel(props: ReverseCalculatorPanelProps) {
 
   return (
     <section
-      className="card-elevated space-y-5 border-2 border-gold/50 p-5"
+      className="card-elevated min-w-0 space-y-5 border-2 border-gold/50 p-4 sm:p-5"
       aria-label="Descubra quanto você pode financiar"
     >
-      <div className="flex items-center gap-2">
-        <span className="rounded-md bg-gold/20 p-2">
+      <div className="flex min-w-0 items-start gap-2 sm:items-center">
+        <span className="shrink-0 rounded-md bg-gold/20 p-2">
           <Calculator className="h-4 w-4 text-gold" />
         </span>
-        <div>
-          <h2 className="font-display text-base font-semibold text-foreground">
+        <div className="min-w-0">
+          <h2 className="break-words font-display text-base font-semibold text-foreground">
             Descubra quanto você pode financiar
           </h2>
           <p className="text-xs text-muted-foreground">
-            Primeiro imóvel em Fortaleza e região metropolitana: informe sua renda, a entrada que
-            você tem e o valor do imóvel — a resposta sai na hora, sem cadastro. Os dados
-            preenchidos aqui são aplicados automaticamente na calculadora de amortização acima.
+            Informe sua renda, a entrada que você tem e o valor do imóvel — a resposta sai na hora,
+            sem cadastro. Os dados preenchidos aqui são aplicados automaticamente na calculadora de
+            amortização acima.
           </p>
         </div>
       </div>
@@ -248,10 +250,10 @@ export function ReverseCalculatorPanel(props: ReverseCalculatorPanelProps) {
           </Label>
           <Tabs value={system} onValueChange={(v) => props.onSystemChange(v as System)}>
             <TabsList className="min-h-11 w-full">
-              <TabsTrigger value="SAC" className="flex-1">
+              <TabsTrigger value="SAC" className="min-h-11 min-w-0 flex-1">
                 SAC
               </TabsTrigger>
-              <TabsTrigger value="PRICE" className="flex-1">
+              <TabsTrigger value="PRICE" className="min-h-11 min-w-0 flex-1">
                 PRICE
               </TabsTrigger>
             </TabsList>
@@ -274,7 +276,7 @@ export function ReverseCalculatorPanel(props: ReverseCalculatorPanelProps) {
         />
       </div>
 
-      <details className="rounded-lg border border-border p-4">
+      <details className="min-w-0 rounded-lg border border-border p-3 sm:p-4">
         <summary className="min-h-11 cursor-pointer text-sm font-medium text-foreground">
           Já tem uma simulação oficial? Informe seguros e tarifa para a prestação ficar completa
         </summary>
@@ -323,7 +325,9 @@ export function ReverseCalculatorPanel(props: ReverseCalculatorPanelProps) {
         <span className={`rounded-full px-3 py-1 text-sm font-semibold ${style.badge}`}>
           {REVERSE_VERDICT_LABEL[result.verdict]}
         </span>
-        <p className="min-w-52 flex-1 text-sm leading-relaxed text-foreground">{verdictText}</p>
+        <p className="min-w-0 flex-1 basis-full text-sm leading-relaxed text-foreground sm:basis-auto">
+          {verdictText}
+        </p>
       </div>
 
       {result.verdict !== "sem-dados" ? (
@@ -387,7 +391,7 @@ export function ReverseCalculatorPanel(props: ReverseCalculatorPanelProps) {
       ) : null}
 
       <Button
-        className="min-h-11 w-full bg-[#25d366] font-semibold text-[#06351b] hover:bg-[#1fb857] sm:w-auto"
+        className="min-h-11 w-full whitespace-normal text-center leading-tight bg-[#25d366] font-semibold text-[#06351b] hover:bg-[#1fb857] sm:w-auto"
         onClick={openWhatsApp}
         disabled={result.verdict === "sem-dados"}
       >

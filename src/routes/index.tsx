@@ -42,13 +42,13 @@ import {
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Simulador de Financiamento Imobiliário — Felipe Mesquita" },
+      { title: "CabeNoBolso — Simulador de financiamento imobiliário" },
       {
         name: "description",
         content:
-          "Simule financiamento imobiliário em SAC ou PRICE, com aportes manuais e FGTS, e veja ao vivo a economia de juros e o novo prazo de quitação.",
+          "CabeNoBolso: simule financiamento imobiliário em SAC ou PRICE, com aportes manuais e FGTS, e veja ao vivo a economia de juros e o novo prazo de quitação.",
       },
-      { property: "og:title", content: "Simulador de Financiamento — Felipe Mesquita" },
+      { property: "og:title", content: "CabeNoBolso — Simulador de financiamento imobiliário" },
       {
         property: "og:description",
         content:
@@ -255,7 +255,7 @@ function Simulador() {
       "Valores simulados, sujeitos à análise da instituição financeira.",
       `Veja a simulação completa: ${link}`,
       "",
-      "Felipe Mesquita · @felipebragademesquita",
+      "CabeNoBolso · por Felipe Mesquita · @felipebragademesquita",
     ];
     window.open(`https://wa.me/?text=${encodeURIComponent(lines.join("\n"))}`, "_blank");
   };
@@ -289,22 +289,23 @@ function Simulador() {
       ) : null}
       <main className="min-h-screen bg-background pb-16 print:hidden">
         <header className="border-b border-border bg-primary text-primary-foreground">
-          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-5">
-            <div className="flex items-center gap-3">
-              <span className="rounded-md bg-gold/20 p-2 text-gold">
+          <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-5 sm:px-5 lg:flex-row lg:items-center lg:justify-between">
+            <div className="flex min-w-0 items-start gap-3 sm:items-center">
+              <span className="shrink-0 rounded-md bg-gold/20 p-2 text-gold">
                 <Building2 className="h-5 w-5" />
               </span>
-              <div>
-                <h1 className="font-display text-lg font-semibold leading-tight">
-                  Simulador de Financiamento — Felipe Mesquita
+              <div className="min-w-0">
+                <h1 className="break-words font-display text-lg font-semibold leading-tight">
+                  CabeNoBolso
                 </h1>
-                <p className="text-xs opacity-85">
-                  @felipebragademesquita · Primeiro imóvel e MCMV em Fortaleza e Caucaia
+                <p className="break-words text-xs opacity-85">
+                  Simulador de financiamento imobiliário · por Felipe Mesquita ·
+                  @felipebragademesquita
                 </p>
               </div>
             </div>
-            <div className="flex items-end gap-3">
-              <div className="space-y-1">
+            <div className="flex w-full flex-col gap-3 lg:w-auto lg:flex-row lg:items-end">
+              <div className="min-w-0 flex-1 space-y-1 lg:flex-none">
                 <Label className="text-xs uppercase tracking-wider opacity-90">
                   Nome do cliente
                 </Label>
@@ -314,31 +315,33 @@ function Simulador() {
                     value={clientName}
                     onChange={(e) => setClientName(e.target.value)}
                     placeholder="Opcional"
-                    className="min-h-11 w-56 border-primary-foreground/25 bg-primary-foreground/10 pl-8 text-sm text-primary-foreground placeholder:text-primary-foreground/50"
+                    className="min-h-11 w-full border-primary-foreground/25 lg:w-56 bg-primary-foreground/10 pl-8 text-sm text-primary-foreground placeholder:text-primary-foreground/50"
                   />
                 </div>
               </div>
-              <Button
-                className="no-print min-h-11 bg-[#25d366] font-semibold text-[#06351b] hover:bg-[#1fb857]"
-                onClick={shareOnWhatsApp}
-                disabled={!canSimulate}
-              >
-                <MessageCircle className="mr-2 h-4 w-4" /> Enviar no WhatsApp
-              </Button>
-              <Button
-                variant="secondary"
-                className="no-print min-h-11"
-                onClick={() => window.print()}
-                disabled={!canSimulate}
-              >
-                <Printer className="mr-2 h-4 w-4" /> Resumo em PDF
-              </Button>
+              <div className="flex gap-3">
+                <Button
+                  className="no-print min-h-11 min-w-0 flex-1 whitespace-normal text-center leading-tight bg-[#25d366] font-semibold text-[#06351b] hover:bg-[#1fb857] lg:flex-none"
+                  onClick={shareOnWhatsApp}
+                  disabled={!canSimulate}
+                >
+                  <MessageCircle className="mr-2 h-4 w-4 shrink-0" /> Enviar no WhatsApp
+                </Button>
+                <Button
+                  variant="secondary"
+                  className="no-print min-h-11 min-w-0 flex-1 whitespace-normal text-center leading-tight lg:flex-none"
+                  onClick={() => window.print()}
+                  disabled={!canSimulate}
+                >
+                  <Printer className="mr-2 h-4 w-4 shrink-0" /> Resumo em PDF
+                </Button>
+              </div>
             </div>
           </div>
         </header>
 
         <div className="sticky top-0 z-30 border-b-2 border-gold/60 bg-card/95 backdrop-blur print:hidden">
-          <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 gap-y-1 px-5 py-2.5">
+          <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2.5 sm:gap-x-6 sm:px-5">
             {canSimulate ? (
               <>
                 <span className="text-sm text-muted-foreground">
@@ -366,7 +369,7 @@ function Simulador() {
           </div>
         </div>
 
-        <div className="mx-auto max-w-7xl space-y-6 px-5 py-7">
+        <div className="mx-auto max-w-7xl space-y-6 px-4 py-7 sm:px-5 [&>*]:min-w-0">
           {clientName ? (
             <p className="font-display text-sm text-muted-foreground">
               Simulação preparada para{" "}
@@ -374,7 +377,7 @@ function Simulador() {
             </p>
           ) : null}
 
-          <section className="card-elevated p-5 print-block">
+          <section className="card-elevated p-4 print-block sm:p-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="font-display text-sm font-semibold uppercase tracking-wider text-muted-foreground">
@@ -388,10 +391,21 @@ function Simulador() {
               <Tabs
                 value={inputMode}
                 onValueChange={(v) => setInputMode(v as "RATE" | "INSTALLMENT")}
+                className="w-full sm:w-auto"
               >
-                <TabsList className="min-h-11">
-                  <TabsTrigger value="RATE">A partir da taxa</TabsTrigger>
-                  <TabsTrigger value="INSTALLMENT">A partir da parcela real</TabsTrigger>
+                <TabsList className="grid min-h-11 w-full grid-cols-2 sm:inline-flex sm:w-auto">
+                  <TabsTrigger
+                    value="RATE"
+                    className="min-h-11 min-w-0 whitespace-normal px-2 text-center leading-tight"
+                  >
+                    A partir da taxa
+                  </TabsTrigger>
+                  <TabsTrigger
+                    value="INSTALLMENT"
+                    className="min-h-11 min-w-0 whitespace-normal px-2 text-center leading-tight"
+                  >
+                    A partir da parcela real
+                  </TabsTrigger>
                 </TabsList>
               </Tabs>
             </div>
@@ -443,10 +457,10 @@ function Simulador() {
                 </Label>
                 <Tabs value={system} onValueChange={(v) => setSystem(v as System)}>
                   <TabsList className="min-h-11 w-full">
-                    <TabsTrigger value="SAC" className="flex-1">
+                    <TabsTrigger value="SAC" className="min-h-11 min-w-0 flex-1">
                       SAC
                     </TabsTrigger>
-                    <TabsTrigger value="PRICE" className="flex-1">
+                    <TabsTrigger value="PRICE" className="min-h-11 min-w-0 flex-1">
                       PRICE
                     </TabsTrigger>
                   </TabsList>
@@ -480,7 +494,7 @@ function Simulador() {
             ) : null}
           </section>
 
-          <div className="card-elevated flex flex-wrap items-center justify-between gap-3 p-4">
+          <div className="card-elevated flex flex-wrap items-center justify-between gap-3 p-4 [&>div]:min-w-0">
             <div>
               <p className="font-display text-sm font-semibold text-foreground">
                 Descubra quanto você pode financiar
@@ -492,7 +506,7 @@ function Simulador() {
             <Button
               type="button"
               variant="outline"
-              className="min-h-11"
+              className="min-h-11 w-full whitespace-normal text-center leading-tight sm:w-auto"
               aria-expanded={reverseOpen}
               aria-controls="calculadora-reversa"
               onClick={() => setReverseOpen((open) => !open)}
@@ -550,7 +564,7 @@ function Simulador() {
                 <Button
                   type="button"
                   variant="outline"
-                  className="mt-3 min-h-11"
+                  className="mt-3 min-h-11 w-full whitespace-normal text-center leading-tight sm:w-auto"
                   onClick={() => setReverseOpen(true)}
                 >
                   <Calculator className="mr-2 h-4 w-4" /> Abrir calculadora
@@ -592,7 +606,7 @@ function Simulador() {
             </div>
           </aside>
 
-          <section className="card-elevated p-5">
+          <section className="card-elevated p-4 sm:p-5">
             <div>
               <h2 className="font-display text-sm font-semibold uppercase tracking-wider text-muted-foreground">
                 Referência da Simulação Caixa
@@ -645,7 +659,7 @@ function Simulador() {
           </section>
 
           {canSimulate ? (
-            <section className="card-elevated p-5 print-block">
+            <section className="card-elevated p-4 print-block sm:p-5">
               <h2 className="font-display text-sm font-semibold uppercase tracking-wider text-muted-foreground">
                 Evolução do saldo devedor
               </h2>
@@ -656,7 +670,7 @@ function Simulador() {
           ) : null}
 
           {canSimulate ? (
-            <section className="card-elevated no-print p-5">
+            <section className="card-elevated no-print min-w-0 p-4 sm:p-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h2 className="font-display text-sm font-semibold uppercase tracking-wider text-muted-foreground">
@@ -668,7 +682,12 @@ function Simulador() {
                   </p>
                 </div>
                 {Object.keys(overrides).length > 0 ? (
-                  <Button variant="outline" size="sm" onClick={() => setOverrides({})}>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="min-h-11 w-full whitespace-normal text-center leading-tight sm:w-auto"
+                    onClick={() => setOverrides({})}
+                  >
                     Limpar aportes avulsos
                   </Button>
                 ) : null}
@@ -680,8 +699,8 @@ function Simulador() {
           ) : null}
 
           <footer className="border-t border-border pt-4 text-center text-xs font-medium text-foreground/70">
-            Felipe Mesquita · @felipebragademesquita — valores simulados, sujeitos à análise da
-            instituição financeira.
+            CabeNoBolso · por Felipe Mesquita · @felipebragademesquita — valores simulados, sujeitos
+            à análise da instituição financeira.
           </footer>
         </div>
       </main>

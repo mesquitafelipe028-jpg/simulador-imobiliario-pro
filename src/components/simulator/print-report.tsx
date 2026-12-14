@@ -146,10 +146,10 @@ export function PrintReport({
       >
         <div>
           <h1 className="font-display text-base font-semibold leading-tight">
-            Simulador de Financiamento — Felipe Mesquita
+            CabeNoBolso — Simulador de financiamento imobiliário
           </h1>
           <p className="mt-0.5 text-[10px] opacity-80">
-            @felipebragademesquita · MCMV e crédito imobiliário
+            por Felipe Mesquita · @felipebragademesquita
           </p>
         </div>
         <div className="text-right">
@@ -169,10 +169,7 @@ export function PrintReport({
           <Row label="Taxa de juros" value={`${num(annualRate, 2)}% a.a.`} />
           <Row label="Prazo" value={`${months} meses (${num(months / 12, 1)} anos)`} />
           <Row label="Sistema de amortização" value={system} />
-          <Row
-            label="Taxa mensal equivalente"
-            value={`${num(result.monthlyRate * 100, 4)}%`}
-          />
+          <Row label="Taxa mensal equivalente" value={`${num(result.monthlyRate * 100, 4)}%`} />
           <Row label="Parcelas do contrato" value={`${result.baseline.length}`} />
         </div>
       </Section>
@@ -194,11 +191,15 @@ export function PrintReport({
           <Row label="Total estimado das parcelas" value={brl(result.baseTotalPaid)} />
         </div>
         <p className="mt-2 text-[9px] text-[#4c5a52]">
-          Os totais acima são estimativas matemáticas e não representam valores definitivos de contrato.
+          Os totais acima são estimativas matemáticas e não representam valores definitivos de
+          contrato.
         </p>
       </Section>
 
-      <div className="mt-3 rounded-md border border-[#cfe0d4] bg-[#f4f6f0] px-3 py-2 text-[9px] leading-relaxed text-[#33503f]" style={{ breakInside: "avoid" }}>
+      <div
+        className="mt-3 rounded-md border border-[#cfe0d4] bg-[#f4f6f0] px-3 py-2 text-[9px] leading-relaxed text-[#33503f]"
+        style={{ breakInside: "avoid" }}
+      >
         <p>
           Esta é uma simulação educativa baseada nos parâmetros informados. Os valores reais podem
           variar conforme TR, seguros, tarifas, data da amortização e condições do contrato. A
@@ -213,7 +214,10 @@ export function PrintReport({
       {caixaInstallment > 0 || caixaMonths > 0 || caixaTotal > 0 ? (
         <Section title="Referência da Simulação Caixa — valores informados manualmente">
           <div className="grid grid-cols-3 gap-x-6">
-            <Row label="Parcela" value={caixaInstallment > 0 ? brl(caixaInstallment) : "Não informado"} />
+            <Row
+              label="Parcela"
+              value={caixaInstallment > 0 ? brl(caixaInstallment) : "Não informado"}
+            />
             <Row label="Prazo" value={caixaMonths > 0 ? `${caixaMonths} meses` : "Não informado"} />
             <Row label="Total" value={caixaTotal > 0 ? brl(caixaTotal) : "Não informado"} />
           </div>
@@ -230,9 +234,7 @@ export function PrintReport({
           {overrideMonths.length > 0 ? (
             <Row
               label="Aportes avulsos"
-              value={overrideMonths
-                .map((m) => `mês ${m}: ${brl(overrides[m] ?? 0)}`)
-                .join(" · ")}
+              value={overrideMonths.map((m) => `mês ${m}: ${brl(overrides[m] ?? 0)}`).join(" · ")}
             />
           ) : null}
         </div>
@@ -248,10 +250,7 @@ export function PrintReport({
               label="Economia em juros"
               value={`${brl(result.interestSaved)} (${num(result.interestSavedPct, 1)}%)`}
             />
-            <Row
-              label="Economia no total a pagar"
-              value={`${num(result.totalPaidSavedPct, 1)}%`}
-            />
+            <Row label="Economia no total a pagar" value={`${num(result.totalPaidSavedPct, 1)}%`} />
             <Row label="Novo prazo de quitação" value={`${result.newTerm} meses`} />
             <Row
               label="Parcelas a menos"
@@ -329,10 +328,7 @@ export function PrintReport({
           <Row label="1ª parcela (com aportes)" value={brl(result.firstInstallment)} />
           <Row label="Última parcela paga" value={brl(result.lastInstallment)} />
           <Row label="Mês de quitação" value={`${result.newTerm}`} />
-          <Row
-            label="Mês de quitação original"
-            value={`${result.baseline.length}`}
-          />
+          <Row label="Mês de quitação original" value={`${result.baseline.length}`} />
         </div>
       </Section>
 
@@ -358,8 +354,9 @@ export function PrintReport({
       ))}
 
       <footer className="mt-5 border-t border-[#cfe0d4] pt-2 text-center text-[9px] text-[#4c5a52]">
-        Felipe Mesquita · @felipebragademesquita — Simulação matemática gerada em {today}.
-        Esta simulação não substitui a proposta ou o cálculo oficial da instituição financeira.
+        CabeNoBolso · por Felipe Mesquita · @felipebragademesquita — Simulação matemática gerada em{" "}
+        {today}. Esta simulação não substitui a proposta ou o cálculo oficial da instituição
+        financeira.
       </footer>
     </div>
   );

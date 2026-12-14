@@ -12,17 +12,17 @@ function Stat({
   tone?: "default" | "success" | "primary";
 }) {
   const toneClass =
-    tone === "success"
-      ? "text-success"
-      : tone === "primary"
-        ? "text-primary"
-        : "text-foreground";
+    tone === "success" ? "text-success" : tone === "primary" ? "text-primary" : "text-foreground";
   return (
     <div className="card-elevated p-4 print-block">
       <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
         {label}
       </p>
-      <p className={`mt-1 font-display text-xl font-semibold tabular-nums ${toneClass}`}>{value}</p>
+      <p
+        className={`mt-1 break-words font-display text-lg font-semibold tabular-nums sm:text-xl ${toneClass}`}
+      >
+        {value}
+      </p>
       {hint ? <p className="mt-0.5 text-xs text-muted-foreground">{hint}</p> : null}
     </div>
   );
@@ -65,7 +65,7 @@ export function ImpactPanel({ result }: { result: SimulationResult }) {
         />
       </div>
 
-      <div className="rounded-lg border border-border bg-primary p-5 text-primary-foreground print-block">
+      <div className="rounded-lg border border-border bg-primary p-4 text-primary-foreground print-block sm:p-5">
         <h3 className="font-display text-sm font-semibold uppercase tracking-wider opacity-80">
           Impacto das amortizações
         </h3>
@@ -73,7 +73,7 @@ export function ImpactPanel({ result }: { result: SimulationResult }) {
           <div className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             <div>
               <p className="text-xs opacity-85">Total amortizado</p>
-              <p className="font-display text-2xl font-semibold tabular-nums">
+              <p className="break-words font-display text-xl font-semibold tabular-nums sm:text-2xl">
                 {brl(result.totalExtra)}
               </p>
               <p className="mt-1 text-xs opacity-85">
@@ -82,7 +82,7 @@ export function ImpactPanel({ result }: { result: SimulationResult }) {
             </div>
             <div>
               <p className="text-xs opacity-85">Economia em juros</p>
-              <p className="font-display text-2xl font-semibold tabular-nums text-success-soft">
+              <p className="break-words font-display text-xl font-semibold tabular-nums sm:text-2xl text-success-soft">
                 {brl(result.interestSaved)}
               </p>
               <p className="mt-1 text-xs opacity-85">
@@ -91,7 +91,7 @@ export function ImpactPanel({ result }: { result: SimulationResult }) {
             </div>
             <div>
               <p className="text-xs opacity-85">Novo prazo de quitação</p>
-              <p className="font-display text-2xl font-semibold tabular-nums">
+              <p className="break-words font-display text-xl font-semibold tabular-nums sm:text-2xl">
                 {result.newTerm} meses
               </p>
               <p className="mt-1 text-xs opacity-85">
@@ -100,7 +100,7 @@ export function ImpactPanel({ result }: { result: SimulationResult }) {
             </div>
             <div>
               <p className="text-xs opacity-85">Economia no total a pagar</p>
-              <p className="font-display text-2xl font-semibold tabular-nums">
+              <p className="break-words font-display text-xl font-semibold tabular-nums sm:text-2xl">
                 {num(result.totalPaidSavedPct, 1)}%
               </p>
               <p className="mt-1 text-xs opacity-85">Novo total: {brl(result.totalPaid)}</p>
@@ -108,9 +108,7 @@ export function ImpactPanel({ result }: { result: SimulationResult }) {
           </div>
         ) : (
           <div className="mt-4 rounded-lg border border-dashed border-primary-foreground/40 p-4">
-            <p className="text-sm font-medium">
-              Quer ver quanto dá para economizar amortizando?
-            </p>
+            <p className="text-sm font-medium">Quer ver quanto dá para economizar amortizando?</p>
             <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm opacity-85">
               <li>Ative os aportes manuais ou de FGTS logo abaixo.</li>
               <li>Informe o valor e de quanto em quanto tempo.</li>

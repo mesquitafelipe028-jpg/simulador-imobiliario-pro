@@ -19,7 +19,7 @@ export function ScheduleTable({ result, overrides, onOverride }: ScheduleTablePr
       <p className="mb-2 text-xs text-muted-foreground sm:hidden">
         Arraste a tabela para o lado para ver todas as colunas.
       </p>
-      <div className="max-h-[560px] overflow-auto rounded-lg border border-border">
+      <div className="max-h-[560px] max-w-full overflow-auto rounded-lg border border-border">
         <table className="w-full min-w-[880px] border-collapse text-sm">
           <thead className="sticky top-0 z-10 bg-primary text-primary-foreground">
             <tr className="text-left text-xs uppercase tracking-wider">

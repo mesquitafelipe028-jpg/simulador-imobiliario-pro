@@ -78,11 +78,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Simulador de Financiamento — Felipe Mesquita" },
+      { title: "CabeNoBolso — Simulador de financiamento imobiliário" },
       {
         name: "description",
         content:
-          "Simulador de amortização de financiamento imobiliário (SAC e PRICE) com aportes manuais e FGTS.",
+          "CabeNoBolso: simulador de amortização de financiamento imobiliário (SAC e PRICE) com aportes manuais e FGTS, por Felipe Mesquita.",
       },
       { name: "author", content: "Felipe Mesquita Imóveis" },
       { property: "og:type", content: "website" },

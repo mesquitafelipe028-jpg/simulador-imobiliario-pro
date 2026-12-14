@@ -17,10 +17,12 @@ export function ExtrasCard({ title, hint, icon, config, onChange }: ExtrasCardPr
   const limited = config.untilMonth != null;
 
   return (
-    <div className="card-elevated p-5">
+    <div className="card-elevated min-w-0 p-4 sm:p-5">
       <div className="flex items-start justify-between gap-4">
-        <div className="flex items-start gap-3">
-          <span className="mt-0.5 rounded-md bg-primary-soft p-2 text-primary">{icon}</span>
+        <div className="flex min-w-0 items-start gap-3">
+          <span className="mt-0.5 shrink-0 rounded-md bg-primary-soft p-2 text-primary">
+            {icon}
+          </span>
           <div>
             <h3 className="font-display text-sm font-semibold">{title}</h3>
             <p className="mt-0.5 text-xs text-muted-foreground">{hint}</p>
