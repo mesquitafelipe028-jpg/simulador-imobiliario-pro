@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Building2, Download, FolderOpen, Trash2, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { brl, num } from "@/lib/amortization";
+import { deliverExportFile, exportFileName } from "@/lib/export-file";
 import {
   deleteSavedSimulation,
   exportSavedSimulations,
@@ -44,15 +45,22 @@ function SavedSimulationsPage() {
     }
   };
 
-  const exportFile = () => {
-    const blob = new Blob([exportSavedSimulations()], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = "cabenobolso-simulacoes.json";
-    link.click();
-    URL.revokeObjectURL(url);
-    setMessage("Arquivo exportado. Guarde ele para importar em outro aparelho.");
+  const exportFile = async () => {
+    const outcome = await deliverExportFile({
+      content: exportSavedSimulations(),
+      fileName: exportFileName(),
+    });
+    setMessage(
+      outcome === "shared"
+        ? "Arquivo pronto: salve em Arquivos, WhatsApp ou Drive para importar em outro aparelho."
+        : outcome === "downloaded"
+          ? "Arquivo exportado. Guarde ele para importar em outro aparelho."
+          : outcome === "copied"
+            ? "Não deu para gerar o arquivo aqui, então copiei o conteúdo: cole num arquivo .json para importar depois."
+            : outcome === "cancelled"
+              ? "Exportação cancelada. Suas simulações continuam salvas neste aparelho."
+              : "Não foi possível exportar agora. Tente de novo.",
+    );
   };
 
   const importFile = async (file: File) => {
@@ -112,7 +120,7 @@ function SavedSimulationsPage() {
             type="button"
             variant="outline"
             className="min-h-11 w-full min-w-0 whitespace-normal px-2 text-center leading-tight sm:w-auto"
-            onClick={exportFile}
+            onClick={() => void exportFile()}
             disabled={!simulations || simulations.length === 0}
           >
             <Download className="mr-2 h-4 w-4 shrink-0" /> Exportar simulações
